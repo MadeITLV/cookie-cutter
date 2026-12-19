@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imprint cookie cutter maker</title>
+<meta name="description" content="A tool that turns your own SVG or PNG drawing into a 3D-printable cookie cutter STL. The biggest closed shape becomes the cutting wall and every other line becomes an imprint ridge that stops short of the cutting edge. It shows a flat plan and a 3D preview with settings for size, wall, lip and imprint depth. Also called a cookie cutter generator or cookie stamp maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: settings rail on the left, one large preview stage on the right; two role colours carry the meaning */
+  --bg:#eceff3; --panel:#f8f9fb; --ink:#18212c; --muted:#5b6878; --line:#cfd6df;
+  --cut:#0d6eb5; --imprint:#c22f68; --base:#b9c4d1; --stage:#dfe4ea; --warn:#9a5b00; --loose:#e07b00; --dough:#c58f52;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12171d; --panel:#1a2129; --ink:#e6ebf1; --muted:#96a3b3; --line:#2f3945;
+    --cut:#58b0ee; --imprint:#f0709f; --base:#46525f; --stage:#0d1116; --warn:#e2a94a; --loose:#ffa733; --dough:#a97a45;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12171d; --panel:#1a2129; --ink:#e6ebf1; --muted:#96a3b3; --line:#2f3945;
+  --cut:#58b0ee; --imprint:#f0709f; --base:#46525f; --stage:#0d1116; --warn:#e2a94a; --loose:#ffa733; --dough:#a97a45;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);display:flex;flex-direction:column}
+claude-header,header.bar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+h1{font:700 20px/1.1 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.tag{color:var(--muted);font-size:13px;flex:1;min-width:180px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,360px) 1fr}
+.rail{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:14px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.work{min-width:0;min-height:0;display:flex;flex-direction:column}
+h2{font:600 12px/1 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+section{display:flex;flex-direction:column;gap:8px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 12px;font-weight:500}
+button:hover{border-color:var(--cut)}
+button.primary{background:var(--cut);border-color:var(--cut);color:#fff;font-weight:600;padding:9px 16px}
+:root[data-theme="dark"] button.primary{color:#08131c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.primary{color:#08131c}}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--cut);outline-offset:2px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.drop.over{border-color:var(--cut)}
+.drop .row,.own .row{display:flex;gap:8px;flex-wrap:wrap}
+.own{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.own[hidden]{display:none}
+.ownhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:500}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#plan.draw{cursor:crosshair;touch-action:none}
+.fname{font:500 13px var(--mono);overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.rule{display:grid;grid-template-columns:14px 1fr;gap:4px 8px;font-size:13.5px;margin:0}
+.sw{width:12px;height:12px;border-radius:3px;margin-top:4px}
+.sw.c{background:var(--cut)} .sw.i{background:var(--imprint)} .sw.n{background:var(--base)}
+.parts{display:flex;flex-direction:column;gap:4px;max-height:264px;overflow:auto}
+.part{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;font-size:13px}
+.part span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.part select{padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 92px;gap:7px 10px;align-items:center}
+.grid label{font-size:14px}
+.grid small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.num{display:flex;align-items:center;gap:4px}
+.num input{width:62px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:500 13px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.num span{color:var(--muted);font-size:12px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input{margin-top:3px;accent-color:var(--cut)}
+.check small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.profile{display:block;width:100%;height:156px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.profile .g{fill:var(--dough);opacity:.38}.profile .w{fill:var(--cut)}.profile .r{fill:var(--imprint)}.profile .b{fill:var(--base)}
+.profile .d{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.profile text{fill:var(--muted);font:11px var(--mono)}
+.lbl{font-size:14px}
+.pair{display:contents}
+.pair[hidden],.check[hidden]{display:none}
+select.full{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.tabs{display:flex;gap:6px;padding:10px 16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .sp{flex:1}
+.stage{flex:1;min-height:320px;position:relative;background:var(--stage)}
+.stage canvas,.stage #three{position:absolute;inset:0;width:100%;height:100%}
+.stage #three canvas{position:static;display:block}
+.cap{position:absolute;left:14px;bottom:10px;font-size:12.5px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--stage) 75%,transparent);padding:2px 6px;border-radius:5px}
+.foot{display:flex;gap:18px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.stat{font-size:12px;color:var(--muted)}
+.stat b{display:block;font:500 14px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.msgs{flex:1;min-width:200px;font-size:13px;color:var(--warn)}
+.msgs p{margin:0}
+#svghost{position:absolute;left:-99999px;top:0;opacity:0;pointer-events:none}
+details summary{cursor:pointer;font-weight:500;font-size:14px}
+details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+@media (max-width:760px){
+  html,body{height:auto}
+  main{grid-template-columns:1fr}
+  .rail{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .stage{min-height:70vw}
+}
+</style>
+</head>
+<body>
+<claude-header>
+  <h1>Imprint cookie cutter maker</h1>
+  <span class="tag">Your drawing in, a printable cutter with imprint lines out.</span>
+</claude-header>
+<main>
+  <div class="rail" id="rail">
+    <section>
+      <h2>1 · Your drawing</h2>
+      <div class="drop" id="drop">
+        <div class="fname" id="fname">Example: gingerbread dancer</div>
+        <div class="row">
+          <button id="pick" type="button">Open SVG or PNG…</button>
+          <button id="sample" type="button">Load example</button>
+        </div>
+        <p class="hint">Or drop a file anywhere on this page. Nothing is uploaded, the file stays in your browser.</p>
+        <input id="file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg" hidden>
+      </div>
+      <div class="rule">
+        <span class="sw c"></span><span><b>Cutting edge</b>: the biggest closed shape in the file.</span>
+        <span class="sw i"></span><span><b>Imprint</b>: everything else. Stroked lines become ridges, filled shapes become raised areas.</span>
+      </div>
+    </section>
+    <section>
+      <h2>2 · Parts found</h2>
+      <div class="parts" id="parts"></div>
+      <p class="hint" id="partshint">Wrong guess? Change a part's job here.</p>
+    </section>
+    <section>
+      <h2>3 · Dough and size</h2>
+      <select id="preset" class="full" aria-label="Preset for the kind of gingerbread">
+        <option value="regular">Regular gingerbread, about 6 mm dough</option>
+        <option value="thin">Thin gingerbread, about 3 mm dough</option>
+        <option value="custom">My own settings</option>
+      </select>
+      <p class="hint" id="presethint"></p>
+      <div class="grid">
+        <label for="dough">Dough thickness<small>How thick you roll it</small></label><div class="num"><input id="dough" type="number" min="1" max="20" step="0.5" value="6"><span>mm</span></div>
+        <label for="size">Longest side of the cookie</label><div class="num"><input id="size" type="number" min="20" max="300" step="1" value="150"><span>mm</span></div>
+        <label for="height">Cutter height<small>Store-bought cutters are about 25 mm</small></label><div class="num"><input id="height" type="number" min="6" max="40" step="0.5" value="25"><span>mm</span></div>
+      </div>
+    </section>
+    <section>
+      <h2>4 · Imprint</h2>
+      <div class="grid">
+        <label for="depth">Stops below the cutting edge<small id="depthnote">Bigger number, shallower print in the dough</small></label><div class="num"><input id="depth" type="number" min="0.5" max="12" step="0.1" value="3.5"><span>mm</span></div>
+        <label for="ridge">Ridge width<small>For stroked lines. Two nozzle widths or more</small></label><div class="num"><input id="ridge" type="number" min="0.4" max="5" step="0.1" value="1"><span>mm</span></div>
+      </div>
+      <label class="check" for="foot"><input id="foot" type="checkbox" checked><span>Thicken the ridge bases<small>Ridges stay slim for the top 6 mm and get 1.2 mm wider below, so they hold on better</small></span></label>
+    </section>
+    <section>
+      <h2>5 · What holds the ridges</h2>
+      <select id="back" class="full" aria-label="What holds the ridges in place">
+        <option value="struts">Smart struts, open back</option>
+        <option value="bars">Grid of bars, open back</option>
+        <option value="custom">Only my own struts, open back</option>
+        <option value="holes">Back plate with vent holes</option>
+        <option value="plate">Solid back plate</option>
+      </select>
+      <p class="hint" id="backhint"></p>
+      <div class="grid">
+        <div class="pair" data-for="struts bars custom"><label for="supw" id="supwl">Strut width</label><div class="num"><input id="supw" type="number" min="1" max="6" step="0.2" value="2"><span>mm</span></div></div>
+        <div class="pair" data-for="struts"><label for="span">Longest stretch without a strut</label><div class="num"><input id="span" type="number" min="6" max="60" step="1" value="18"><span>mm</span></div></div>
+        <div class="pair" data-for="bars"><label for="pitch">Bar spacing</label><div class="num"><input id="pitch" type="number" min="4" max="40" step="1" value="12"><span>mm</span></div></div>
+        <div class="pair" data-for="holes"><label for="hole">Hole size</label><div class="num"><input id="hole" type="number" min="2" max="15" step="0.5" value="5"><span>mm</span></div></div>
+        <div class="pair" data-for="struts bars custom holes plate"><label for="supt" id="suptl">Strut thickness</label><div class="num"><input id="supt" type="number" min="0.8" max="6" step="0.2" value="2.4"><span>mm</span></div></div>
+      </div>
+      <label class="check" data-for="bars" for="diag"><input id="diag" type="checkbox"><span>Turn the grid 45°</span></label>
+      <div class="own" data-for="struts bars custom">
+        <div class="ownhead"><span>Your own struts</span><span class="fname" id="owncount">none yet</span></div>
+        <div class="row">
+          <button id="drawbtn" type="button" aria-pressed="false">Draw on the plan</button>
+          <button id="undobtn" type="button" disabled>Undo</button>
+          <button id="clearbtn" type="button" disabled>Clear</button>
+        </div>
+        <p class="hint">Drag across the plan to add a strut wherever you want one. Click one of your own to remove it. They are drawn darker than the automatic ones.</p>
+        <button id="adoptbtn" type="button" data-for="struts">Edit the smart struts by hand</button>
+      </div>
+    </section>
+    <section>
+      <h2>6 · Cutting edge</h2>
+      <select id="edge" class="full" aria-label="Shape of the cutting edge">
+        <option value="bevel">Bevel: the wall slopes to a fine edge</option>
+        <option value="blade">Blade: a thin strip on a sturdy wall</option>
+        <option value="flat">Flat: no sharpening</option>
+      </select>
+      <p class="hint" id="edgehint"></p>
+      <svg id="profile" class="profile" role="img" aria-label="Cross-section of the wall and one ridge"></svg>
+      <p class="hint">Cross-section to scale, cutting edge up. Blue is the wall, pink is one ridge, grey is the lip and the support, and the brown band is the dough.</p>
+      <div class="grid">
+        <label for="wall">Wall thickness</label><div class="num"><input id="wall" type="number" min="0.4" max="4" step="0.1" value="1.2"><span>mm</span></div>
+        <div class="pair" data-edge="bevel blade"><label for="tip">Edge width at the tip<small>About one nozzle width</small></label><div class="num"><input id="tip" type="number" min="0.2" max="2" step="0.05" value="0.45"><span>mm</span></div></div>
+        <div class="pair" data-edge="bevel blade"><label for="edgeh" id="edgehl">Bevel height</label><div class="num"><input id="edgeh" type="number" min="0.5" max="12" step="0.5" value="3"><span>mm</span></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>7 · Lip and extras</h2>
+      <div class="grid">
+        <label for="lipw">Lip width</label><div class="num"><input id="lipw" type="number" min="0" max="15" step="0.5" value="4"><span>mm</span></div>
+        <label for="lipt">Lip thickness</label><div class="num"><input id="lipt" type="number" min="0.6" max="5" step="0.2" value="1.6"><span>mm</span></div>
+        <label for="inlip">Inner lip width<small>A flange on the inside of the wall too. Usually not needed, 0 turns it off</small></label><div class="num"><input id="inlip" type="number" min="0" max="10" step="0.5" value="0"><span>mm</span></div>
+      </div>
+      <label for="lipedge" class="lbl">Lip edges</label>
+      <select id="lipedge" class="full">
+        <option value="round">Rounded, kind to the hand</option>
+        <option value="chamfer">Chamfered</option>
+        <option value="square">Square</option>
+      </select>
+      <p class="hint" id="liphint"></p>
+      <div class="grid">
+        <div class="pair" data-lip="round chamfer"><label for="lipsoft" id="lipsoftl">Rounding size</label><div class="num"><input id="lipsoft" type="number" min="0.2" max="3" step="0.1" value="0.8"><span>mm</span></div></div>
+      </div>
+      <label class="check" for="mirror"><input id="mirror" type="checkbox" checked><span>Mirror the model so the cookie reads like the drawing</span></label>
+      <label class="check" for="holes"><input id="holes" type="checkbox"><span>Cut out holes inside the outline too</span></label>
+    </section>
+    <details>
+      <summary>Where the preset numbers come from</summary>
+      <ol>
+        <li><b>Dough:</b> thin is the 3 mm that recipes for Swedish-style ginger thins roll to. Regular is 6 mm, a quarter inch, the usual advice for decorated cut-out cookies.</li>
+        <li><b>Imprint:</b> the ridges press about 40% of the way into the dough. That ratio comes from one baker's test reported on the Cookiecad forum (a 3 mm gap worked best in 5 mm dough), so treat it as a starting point.</li>
+        <li><b>Wall:</b> printing guides ask for at least 1.2 mm, which is three lines from a 0.4 mm nozzle. Regular dough gets 1.6 mm.</li>
+        <li><b>Cutter height:</b> 25 mm, one inch, the depth of typical store-bought metal cutters. Guides for printed cutters often go lower, 10 to 15 mm, which prints faster and keeps the ridges shorter.</li>
+        <li><b>Everything else</b> (edge, lip, strut sizes) is judgement. None of these presets has been test-printed or baked yet.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>How to prepare a drawing</summary>
+      <ol>
+        <li><b>SVG:</b> draw the cookie outline as one closed shape. Draw the details inside it as lines with a stroke (any colour) or as filled shapes. Convert text to paths first.</li>
+        <li><b>PNG or JPG:</b> fill the cookie shape with one solid colour on a plain or transparent background, then draw the details on top in a different colour. Details keep the thickness you drew them with.</li>
+        <li>Print with the lip on the bed and the cutting edge pointing up. No supports needed.</li>
+        <li>Lines thinner than about 0.8 mm may not print, and lines closer than 2 mm to each other blur together in dough.</li>
+      </ol>
+    </details>
+  </div>
+  <div class="work">
+    <div class="tabs" role="tablist">
+      <button id="tab3d" role="tab" aria-selected="true" type="button">3D model</button>
+      <button id="tabplan" role="tab" aria-selected="false" type="button">Cookie plan</button>
+      <span class="sp"></span>
+      <button id="dl" class="primary" type="button">Download STL</button>
+    </div>
+    <div class="stage" id="stage">
+      <div id="three"></div>
+      <canvas id="plan" hidden></canvas>
+      <div class="cap" id="cap">Print orientation, cutting edge up. Drag to turn, scroll to zoom.</div>
+    </div>
+    <div class="foot">
+      <div class="stat">Cookie<b id="s_cookie">–</b></div>
+      <div class="stat">Cutter footprint<b id="s_foot">–</b></div>
+      <div class="stat">Imprint ridge height<b id="s_ridge">–</b></div>
+      <div class="stat">Ridge support<b id="s_sup">–</b></div>
+      <div class="stat">STL<b id="s_stl">–</b></div>
+      <div class="msgs" id="msgs" role="status"></div>
+    </div>
+  </div>
+</main>
+<div id="svghost" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="118.8mm" height="128mm" viewBox="0 0 118.8 128">
+<path id="outline" fill="#b9733c" d="M19.66,45.67 L6.09,31.55 L5.38,30.61 L5.09,30.13 L4.67,29.28 L4.27,28.10 L4.13,27.50 L4.01,26.56 L4.00,25.39 L4.17,24.14 L4.41,23.23 L4.61,22.70 L5.18,21.53 L5.48,21.06 L6.06,20.30 L6.88,19.47 L7.88,18.71 L8.70,18.23 L9.21,18.00 L10.32,17.61 L11.55,17.37 L12.11,17.32 L13.06,17.32 L14.35,17.49 L15.27,17.73 L15.84,17.95 L16.47,18.23 L17.29,18.71 L18.29,19.47 L19.03,20.21 L29.05,31.42 L29.54,31.91 L30.14,32.34 L30.75,32.63 L31.39,32.83 L37.56,34.40 L38.78,34.66 L39.36,34.69 L40.09,34.62 L40.64,34.47 L41.31,34.16 L41.99,33.67 L42.32,33.33 L42.64,32.91 L43.03,32.17 L43.19,31.67 L43.28,31.16 L43.30,30.42 L43.16,29.64 L42.25,27.17 L41.80,25.38 L41.62,24.28 L41.51,23.14 L41.48,21.38 L41.63,19.54 L41.82,18.41 L42.07,17.31 L42.63,15.57 L43.07,14.51 L43.57,13.49 L44.16,12.48 L44.80,11.52 L45.95,10.07 L46.73,9.24 L47.56,8.46 L48.46,7.72 L49.40,7.05 L50.98,6.10 L52.01,5.59 L53.10,5.14 L54.17,4.78 L55.28,4.48 L57.10,4.15 L58.24,4.04 L59.44,4.00 L60.61,4.04 L62.27,4.23 L63.44,4.46 L64.58,4.77 L65.69,5.14 L66.75,5.58 L67.82,6.11 L68.84,6.69 L69.82,7.34 L70.78,8.08 L71.66,8.86 L72.49,9.69 L73.26,10.57 L73.99,11.52 L74.63,12.48 L75.21,13.49 L75.73,14.55 L76.18,15.65 L76.55,16.74 L76.86,17.90 L77.16,19.54 L77.28,20.71 L77.31,22.56 L77.23,23.70 L77.08,24.82 L76.85,25.98 L76.55,27.11 L76.18,28.22 L75.70,29.39 L75.57,29.84 L75.48,30.61 L75.54,31.43 L75.67,31.93 L75.86,32.41 L76.11,32.87 L76.56,33.44 L76.98,33.82 L77.40,34.12 L77.86,34.36 L78.35,34.53 L79.06,34.67 L79.63,34.69 L80.14,34.63 L81.17,34.41 L87.58,32.78 L88.26,32.54 L88.86,32.21 L89.62,31.54 L100.09,19.85 L100.59,19.38 L101.39,18.78 L101.98,18.41 L102.87,17.98 L104.06,17.58 L104.99,17.39 L105.55,17.33 L106.80,17.33 L107.96,17.49 L108.51,17.62 L109.41,17.93 L110.53,18.48 L111.51,19.14 L111.94,19.50 L112.61,20.17 L113.40,21.20 L113.87,22.02 L114.18,22.70 L114.48,23.60 L114.64,24.27 L114.78,25.26 L114.80,25.95 L114.78,26.56 L114.64,27.55 L114.48,28.22 L114.18,29.12 L113.60,30.29 L113.08,31.07 L112.61,31.65 L99.13,45.67 L98.64,46.13 L97.92,46.68 L96.83,47.31 L95.99,47.65 L95.43,47.83 L86.47,49.76 L85.31,50.08 L84.85,50.29 L84.41,50.56 L83.70,51.22 L83.39,51.63 L83.14,52.07 L82.86,52.84 L82.75,53.59 L82.23,62.33 L82.08,63.09 L81.92,63.63 L80.44,67.91 L80.31,68.66 L80.36,69.62 L80.55,70.35 L81.01,71.38 L81.43,72.64 L92.37,110.75 L92.57,111.59 L92.72,112.77 L92.73,114.14 L92.65,115.00 L92.39,116.29 L91.97,117.51 L91.40,118.69 L90.94,119.43 L90.13,120.47 L89.26,121.35 L88.59,121.89 L87.56,122.58 L86.84,122.96 L85.70,123.43 L84.92,123.67 L83.70,123.91 L82.89,123.98 L81.65,123.98 L80.84,123.90 L79.63,123.65 L78.85,123.42 L77.71,122.94 L76.99,122.55 L75.97,121.86 L74.97,121.00 L74.41,120.41 L73.95,119.84 L73.26,118.81 L72.88,118.09 L72.43,116.99 L63.03,89.76 L62.76,89.25 L62.45,88.83 L61.93,88.32 L61.51,88.01 L61.01,87.74 L60.52,87.56 L60.01,87.45 L59.50,87.40 L58.77,87.45 L58.26,87.57 L57.77,87.75 L57.27,88.01 L56.85,88.32 L56.33,88.84 L56.02,89.26 L55.77,89.72 L46.36,116.99 L45.90,118.09 L45.52,118.81 L44.84,119.84 L44.29,120.51 L43.41,121.38 L42.37,122.19 L41.64,122.64 L40.57,123.17 L39.76,123.47 L38.57,123.79 L37.76,123.92 L36.45,124.00 L35.21,123.92 L34.41,123.79 L33.21,123.47 L32.40,123.17 L31.30,122.62 L30.19,121.89 L29.53,121.35 L28.69,120.51 L28.14,119.84 L27.39,118.69 L26.81,117.51 L26.40,116.29 L26.13,115.00 L26.05,114.14 L26.06,112.82 L26.23,111.55 L26.41,110.75 L37.35,72.64 L37.78,71.38 L38.26,70.26 L38.45,69.44 L38.47,68.65 L38.35,67.93 L36.87,63.63 L36.71,63.09 L36.56,62.33 L36.03,53.59 L35.92,52.84 L35.65,52.07 L35.40,51.63 L35.09,51.22 L34.73,50.85 L34.33,50.53 L33.47,50.08 L32.32,49.76 L23.35,47.83 L22.79,47.65 L21.96,47.31 L20.86,46.68 L20.15,46.13 Z"/>
+<g fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round">
+<path id="smile" d="M52.2 25 Q59.4 33 66.6 25"/>
+<polyline id="wink" points="63.4,19.6 65.9,18 68.4,19.6"/>
+<polygon id="bow-left" points="59.4,43.5 52.4,39.5 52.4,47.5"/>
+<polygon id="bow-right" points="59.4,43.5 66.4,39.5 66.4,47.5"/>
+<path id="chest" d="M49.4 50.5 Q53.6 57 58.2 51 M60.6 51 Q65.2 57 69.4 50.5"/>
+<path id="abs" d="M54.6 58.5H58M60.8 58.5H64.2M54.6 62H58M60.8 62H64.2M54.6 65.5H58M60.8 65.5H64.2"/>
+<path id="waistband" d="M30 71.5H90"/>
+<path id="briefs" d="M28 79 L59.4 84.5 L91 79"/>
+<path id="cuffs" d="M8 37.5 L25.5 22.5 M110.8 37.5 L93.3 22.5"/>
+<path id="socks" d="M24 100.5 L52 110 M94.8 100.5 L66.8 110"/>
+</g>
+<circle id="eye" cx="52.9" cy="19.2" r="1.5" fill="#3a2313"/>
+</svg>`;
+
+const $ = id => document.getElementById(id);
+const CL = ClipperLib, S = 1000;
+const NZ = CL.PolyFillType.pftNonZero, EO = CL.PolyFillType.pftEvenOdd;
+
+/* ---------------- 2D helpers (Clipper works in integer microns) ---------------- */
+const toC = pts => pts.map(p => ({X: Math.round(p[0] * S), Y: Math.round(p[1] * S)}));
+function bool(type, a, b, fa = NZ, fb = NZ) {
+  const c = new CL.Clipper(); c.StrictlySimple = true;
+  if (a && a.length) c.AddPaths(a, CL.PolyType.ptSubject, true);
+  if (b && b.length) c.AddPaths(b, CL.PolyType.ptClip, true);
+  const out = new CL.Paths();
+  c.Execute(type, out, fa, fb);
+  return out;
+}
+const union = (a, fill = NZ) => bool(CL.ClipType.ctUnion, a, null, fill, fill);
+const unite = (a, b) => bool(CL.ClipType.ctUnion, a, b);
+const diff = (a, b) => (a.length ? bool(CL.ClipType.ctDifference, a, b) : []);
+const inter = (a, b) => (a.length && b.length ? bool(CL.ClipType.ctIntersection, a, b) : []);
+function offset(paths, d, end = CL.EndType.etClosedPolygon) {
+  if (!paths.length) return [];
+  const co = new CL.ClipperOffset(2, 0.02 * S);
+  co.AddPaths(paths, CL.JoinType.jtRound, end);
+  const out = new CL.Paths();
+  co.Execute(out, d * S);
+  return out;
+}
+function exPolys(paths) {
+  if (!paths.length) return [];
+  const c = new CL.Clipper(); c.StrictlySimple = true;
+  c.AddPaths(paths, CL.PolyType.ptSubject, true);
+  const tree = new CL.PolyTree();
+  c.Execute(CL.ClipType.ctUnion, tree, NZ, NZ);
+  return CL.JS.PolyTreeToExPolygons(tree);
+}
+const clean = paths => union(CL.Clipper.CleanPolygons(paths, 0.008 * S));
+function area2(ring) { let a = 0; for (let i = 0, n = ring.length; i < n; i++) { const p = ring[i], q = ring[(i + 1) % n]; a += p.X * q.Y - q.X * p.Y; } return a; }
+function areaOf(paths) { let a = 0; for (const p of paths) a += area2(p); return Math.abs(a) / 2 / S / S; }
+function bounds(paths) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of paths) for (const q of p) { if (q.X < x0) x0 = q.X; if (q.X > x1) x1 = q.X; if (q.Y < y0) y0 = q.Y; if (q.Y > y1) y1 = q.Y; }
+  return {x0: x0 / S, y0: y0 / S, x1: x1 / S, y1: y1 / S};
+}
+
+/* ---------------- SVG reading ---------------- */
+function parsePath(d) {
+  const subs = []; let i = 0, cmd = '', cur = null, x = 0, y = 0, sx = 0, sy = 0, cx = 0, cy = 0, prev = '';
+  const n = d.length;
+  const ws = () => { while (i < n && (d.charCodeAt(i) <= 32 || d[i] === ',')) i++; };
+  const num = () => { ws(); const m = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/.exec(d.slice(i, i + 48)); if (!m) throw new Error('bad path'); i += m[0].length; return +m[0]; };
+  const flag = () => { ws(); return d[i++] === '1' ? 1 : 0; };
+  const ensure = () => { if (!cur || cur.closed) { cur = {pts: [[x, y]], closed: false}; subs.push(cur); } };
+  const to = (nx, ny) => { ensure(); cur.pts.push([nx, ny]); x = nx; y = ny; };
+  const cubic = (x1, y1, x2, y2, x3, y3) => { ensure(); const x0 = x, y0 = y, N = 20;
+    for (let k = 1; k <= N; k++) { const t = k / N, u = 1 - t; cur.pts.push([u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3]); }
+    x = x3; y = y3; };
+  const arc = (rx, ry, phi, fa, fs, x2, y2) => {
+    if (!rx || !ry) return to(x2, y2);
+    ensure(); rx = Math.abs(rx); ry = Math.abs(ry); phi *= Math.PI / 180;
+    const cp = Math.cos(phi), sp = Math.sin(phi), dx = (x - x2) / 2, dy = (y - y2) / 2;
+    const x1p = cp * dx + sp * dy, y1p = -sp * dx + cp * dy;
+    const l = x1p * x1p / (rx * rx) + y1p * y1p / (ry * ry); if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
+    const q = Math.sqrt(Math.max(0, (rx*rx*ry*ry - rx*rx*y1p*y1p - ry*ry*x1p*x1p) / (rx*rx*y1p*y1p + ry*ry*x1p*x1p))) * (fa === fs ? -1 : 1);
+    const cxp = q * rx * y1p / ry, cyp = -q * ry * x1p / rx;
+    const ccx = cp * cxp - sp * cyp + (x + x2) / 2, ccy = sp * cxp + cp * cyp + (y + y2) / 2;
+    const a1 = Math.atan2((y1p - cyp) / ry, (x1p - cxp) / rx); let da = Math.atan2((-y1p - cyp) / ry, (-x1p - cxp) / rx) - a1;
+    if (fs && da < 0) da += 2 * Math.PI; if (!fs && da > 0) da -= 2 * Math.PI;
+    const N = Math.max(2, Math.ceil(Math.abs(da) / (Math.PI / 36)));
+    for (let k = 1; k <= N; k++) { const a = a1 + da * k / N, ex = rx * Math.cos(a), ey = ry * Math.sin(a); cur.pts.push([cp * ex - sp * ey + ccx, sp * ex + cp * ey + ccy]); }
+    x = x2; y = y2; };
+  while (true) {
+    ws(); if (i >= n) break;
+    if (/[a-zA-Z]/.test(d[i])) cmd = d[i++]; else if (!cmd || cmd === 'Z' || cmd === 'z') break;
+    const r = cmd >= 'a', C = cmd.toUpperCase(), ox = r ? x : 0, oy = r ? y : 0;
+    if (C === 'M') { x = num() + ox; y = num() + oy; sx = x; sy = y; cur = {pts: [[x, y]], closed: false}; subs.push(cur); cmd = r ? 'l' : 'L'; }
+    else if (C === 'Z') { if (cur) cur.closed = true; x = sx; y = sy; }
+    else if (C === 'L') { const a = num(), b = num(); to(a + ox, b + oy); }
+    else if (C === 'H') to(num() + ox, y);
+    else if (C === 'V') to(x, num() + oy);
+    else if (C === 'C') { const a = num(), b = num(), c = num(), e = num(), f = num(), g = num(); cx = c + ox; cy = e + oy; cubic(a + ox, b + oy, cx, cy, f + ox, g + oy); }
+    else if (C === 'S') { const rx1 = /[CS]/.test(prev) ? 2 * x - cx : x, ry1 = /[CS]/.test(prev) ? 2 * y - cy : y; const c = num(), e = num(), f = num(), g = num(); cx = c + ox; cy = e + oy; cubic(rx1, ry1, cx, cy, f + ox, g + oy); }
+    else if (C === 'Q') { const a = num() + ox, b = num() + oy, f = num() + ox, g = num() + oy; cx = a; cy = b; cubic(x + 2/3 * (a - x), y + 2/3 * (b - y), f + 2/3 * (a - f), g + 2/3 * (b - g), f, g); }
+    else if (C === 'T') { const a = /[QT]/.test(prev) ? 2 * x - cx : x, b = /[QT]/.test(prev) ? 2 * y - cy : y; const f = num() + ox, g = num() + oy; cx = a; cy = b; cubic(x + 2/3 * (a - x), y + 2/3 * (b - y), f + 2/3 * (a - f), g + 2/3 * (b - g), f, g); }
+    else if (C === 'A') { const a = num(), b = num(), c = num(), fa = flag(), fs = flag(), f = num(), g = num(); arc(a, b, c, fa, fs, f + ox, g + oy); }
+    else throw new Error('bad path');
+    prev = C;
+  }
+  return subs;
+}
+function shapeSubs(el) {
+  const f = k => parseFloat(el.getAttribute(k)) || 0, tag = el.tagName.toLowerCase();
+  if (tag === 'path') return parsePath(el.getAttribute('d') || '');
+  if (tag === 'rect') { const x = f('x'), y = f('y'), w = f('width'), h = f('height'); let rx = f('rx') || f('ry'), ry = f('ry') || f('rx'); rx = Math.min(rx, w / 2); ry = Math.min(ry, h / 2);
+    if (!rx) return [{pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], closed: true}];
+    return parsePath(`M${x + rx} ${y}H${x + w - rx}A${rx} ${ry} 0 0 1 ${x + w} ${y + ry}V${y + h - ry}A${rx} ${ry} 0 0 1 ${x + w - rx} ${y + h}H${x + rx}A${rx} ${ry} 0 0 1 ${x} ${y + h - ry}V${y + ry}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`); }
+  if (tag === 'circle' || tag === 'ellipse') { const cx = f('cx'), cy = f('cy'), rx = tag === 'circle' ? f('r') : f('rx'), ry = tag === 'circle' ? f('r') : f('ry'), pts = [];
+    for (let k = 0; k < 72; k++) pts.push([cx + rx * Math.cos(k * Math.PI / 36), cy + ry * Math.sin(k * Math.PI / 36)]); return [{pts, closed: true}]; }
+  if (tag === 'line') return [{pts: [[f('x1'), f('y1')], [f('x2'), f('y2')]], closed: false}];
+  const nums = (el.getAttribute('points') || '').match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [], pts = [];
+  for (let k = 0; k + 1 < nums.length; k += 2) pts.push([+nums[k], +nums[k + 1]]);
+  return [{pts, closed: tag === 'polygon'}];
+}
+function shoelace(pts) { let a = 0; for (let i = 0, n = pts.length; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+function isClosed(s) { if (s.closed) return true; const a = s.pts[0], b = s.pts[s.pts.length - 1]; return s.pts.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6; }
+
+function readSVG(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const svg = doc.documentElement;
+  if (!svg || svg.tagName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) throw new Error('This file is not a readable SVG.');
+  svg.querySelectorAll('script,foreignObject,image,iframe,a').forEach(e => e.tagName.toLowerCase() === 'a' ? e.replaceWith(...e.childNodes) : e.remove());
+  svg.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name)) e.removeAttribute(a.name); }));
+  const notes = [];
+  if (svg.querySelector('text')) notes.push('Text in the file was skipped. Convert text to paths in your drawing app first.');
+  if (svg.querySelector('use')) notes.push('Reused symbols (use elements) were skipped.');
+  // physical size, if the file states one
+  let unit = 0; const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  const wm = /^([\d.]+)\s*(mm|cm|in)$/.exec((svg.getAttribute('width') || '').trim());
+  if (wm && vb.length === 4 && vb[2] > 0) unit = (+wm[1]) * {mm: 1, cm: 10, in: 25.4}[wm[2]] / vb[2];
+  if (vb.length === 4 && vb[2] > 0) { svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); }
+  else { if (!svg.getAttribute('width')) svg.setAttribute('width', 1000); if (!svg.getAttribute('height')) svg.setAttribute('height', 1000); }
+  const host = $('svghost'); host.textContent = '';
+  const live = document.importNode(svg, true); host.appendChild(live);
+  const items = []; const count = {};
+  for (const el of live.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')) {
+    if (el.closest('defs,clipPath,mask,pattern,symbol,marker')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    let subs; try { subs = shapeSubs(el); } catch (e) { continue; }
+    const m = el.getCTM();
+    subs = subs.filter(s => s.pts.length > 1).map(s => ({closed: isClosed(s), pts: m ? s.pts.map(p => [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f]) : s.pts}));
+    if (!subs.length) continue;
+    const tag = el.tagName.toLowerCase(); count[tag] = (count[tag] || 0) + 1;
+    const stroke = cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && cs.strokeOpacity !== '0';
+    const fill = cs.fill !== 'none' && cs.fillOpacity !== '0';
+    items.push({name: el.id || (tag + ' ' + count[tag]), subs, stroke, fill});
+  }
+  host.textContent = '';
+  if (!items.length) throw new Error('No shapes found in this SVG.');
+  return {items, unit, notes};
+}
+
+/* ---------------- PNG / JPG reading ---------------- */
+function traceMask(mask, W, H) {
+  // follow the pixel edges of a 0/1 mask and return closed loops
+  const VW = W + 1, nxt = new Int32Array(VW * (H + 1) * 2).fill(-1);
+  const add = (a, b) => { if (nxt[a * 2] < 0) nxt[a * 2] = b; else nxt[a * 2 + 1] = b; };
+  const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!mask[y * W + x]) continue;
+    const a = y * VW + x, b = a + 1, c = b + VW, d = a + VW;
+    if (!at(x, y - 1)) add(a, b); if (!at(x + 1, y)) add(b, c); if (!at(x, y + 1)) add(c, d); if (!at(x - 1, y)) add(d, a);
+  }
+  const loops = [];
+  for (let s = 0; s < VW * (H + 1); s++) {
+    while (nxt[s * 2] >= 0 || nxt[s * 2 + 1] >= 0) {
+      const pts = []; let v = s;
+      do { pts.push([v % VW, (v / VW) | 0]); const k = nxt[v * 2] >= 0 ? v * 2 : v * 2 + 1; const w = nxt[k]; nxt[k] = -1; v = w; } while (v !== s && v >= 0 && pts.length < 4e6);
+      if (pts.length >= 4) loops.push(pts);
+    }
+  }
+  return loops;
+}
+function simplify(pts, tol) { // Douglas-Peucker on a closed loop, then one round of corner cutting
+  const n = pts.length; if (n < 8) return pts;
+  let far = 0, fd = -1; for (let i = 1; i < n; i++) { const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > fd) { fd = d; far = i; } }
+  const keep = new Uint8Array(n + 1); keep[0] = keep[far] = keep[n] = 1; const P = i => pts[i % n];
+  const stack = [[0, far], [far, n]];
+  while (stack.length) { const [a, b] = stack.pop(); const A = P(a), B = P(b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1; let mi = -1, md = tol;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((P(i)[0] - A[0]) * dy - (P(i)[1] - A[1]) * dx) / L; if (d > md) { md = d; mi = i; } }
+    if (mi > 0) { keep[mi] = 1; stack.push([a, mi], [mi, b]); } }
+  const s = []; for (let i = 0; i < n; i++) if (keep[i]) s.push(pts[i]);
+  if (s.length < 3) return s;
+  const out = []; for (let i = 0; i < s.length; i++) { const a = s[i], b = s[(i + 1) % s.length]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); }
+  return out;
+}
+function readImage(img) {
+  const k = Math.min(1, 1100 / Math.max(img.width, img.height)), W = Math.max(2, Math.round(img.width * k)), H = Math.max(2, Math.round(img.height * k));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data, N = W * H;
+  const corners = [0, W - 1, N - W, N - 1], transp = corners.filter(c => px[c * 4 + 3] < 128).length >= 2;
+  const b0 = [px[0], px[1], px[2]];
+  const isBg = i => transp ? px[i * 4 + 3] < 128 : (px[i * 4 + 3] < 128 || Math.abs(px[i * 4] - b0[0]) + Math.abs(px[i * 4 + 1] - b0[1]) + Math.abs(px[i * 4 + 2] - b0[2]) < 72);
+  // background = what you can reach from the border
+  const bg = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
+  const push = i => { if (!bg[i] && isBg(i)) { bg[i] = 1; q[qt++] = i; } };
+  for (let x = 0; x < W; x++) { push(x); push(N - W + x); } for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (qh < qt) { const i = q[qh++], x = i % W; if (x > 0) push(i - 1); if (x < W - 1) push(i + 1); if (i >= W) push(i - W); if (i < N - W) push(i + W); }
+  const shape = new Uint8Array(N); let cnt = 0; for (let i = 0; i < N; i++) if (!bg[i]) { shape[i] = 1; cnt++; }
+  if (cnt < 50) throw new Error('No shape found. Use a solid shape on a plain or transparent background.');
+  // main fill colour of the shape
+  const hist = new Uint32Array(4096); for (let i = 0; i < N; i++) if (shape[i]) hist[(px[i * 4] >> 4) << 8 | (px[i * 4 + 1] >> 4) << 4 | px[i * 4 + 2] >> 4]++;
+  let hb = 0; for (let b = 1; b < 4096; b++) if (hist[b] > hist[hb]) hb = b;
+  const m = [(hb >> 8) * 16 + 8, ((hb >> 4) & 15) * 16 + 8, (hb & 15) * 16 + 8];
+  // details = other colours, away from the soft edge of the shape
+  const inner = new Uint8Array(N), R = 2;
+  for (let y = R; y < H - R; y++) for (let x = R; x < W - R; x++) { const i = y * W + x; if (shape[i] && shape[i - R] && shape[i + R] && shape[i - R * W] && shape[i + R * W] && shape[i - W - 1] && shape[i - W + 1] && shape[i + W - 1] && shape[i + W + 1]) inner[i] = 1; }
+  const det = new Uint8Array(N); let dc = 0;
+  for (let i = 0; i < N; i++) if (inner[i] && (px[i * 4 + 3] < 128 || Math.abs(px[i * 4] - m[0]) + Math.abs(px[i * 4 + 1] - m[1]) + Math.abs(px[i * 4 + 2] - m[2]) > 60)) { det[i] = 1; dc++; }
+  const mk = (mask, minA) => traceMask(mask, W, H).filter(l => Math.abs(shoelace(l)) >= minA).map(l => ({pts: simplify(l, 0.8), closed: true})).filter(s => s.pts.length >= 3);
+  const items = [{name: 'shape', subs: mk(shape, 30), stroke: false, fill: true}];
+  if (dc) { const subs = mk(det, 5); if (subs.length) items.push({name: 'details (other colours)', subs, stroke: false, fill: true}); }
+  return {items, unit: 0, notes: dc ? [] : ['No detail lines found in the picture. Draw them on the shape in a different colour.']};
+}
+
+/* ---------------- roles ---------------- */
+function guessRoles(items) {
+  let all = {x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity};
+  for (const it of items) { it.area = 0; for (const s of it.subs) { if (s.closed) it.area = Math.max(it.area, Math.abs(shoelace(s.pts))); for (const p of s.pts) { all.x0 = Math.min(all.x0, p[0]); all.x1 = Math.max(all.x1, p[0]); all.y0 = Math.min(all.y0, p[1]); all.y1 = Math.max(all.y1, p[1]); } } }
+  const page = (all.x1 - all.x0) * (all.y1 - all.y0);
+  const order = items.filter(it => it.area > 0).sort((a, b) => b.area - a.area);
+  let out = order[0];
+  // a plain rectangle that covers the whole drawing is a background, not a cookie
+  if (out && order.length > 1 && out.subs.length === 1 && out.subs[0].pts.length === 4 && out.area > 0.97 * page) { out.role = 'ignore'; out = order[1]; }
+  for (const it of items) if (!it.role) it.role = it === out ? 'outline' : (it.stroke || !it.fill || !it.subs.some(s => s.closed)) ? 'line' : 'area';
+}
+
+/* ---------------- build the cutter ---------------- */
+function build(items, o) {
+  const warn = [];
+  const outs = items.filter(i => i.role === 'outline');
+  if (!outs.length) return {error: 'Pick one part as the cutting edge.'};
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const it of outs) for (const s of it.subs) if (s.closed) for (const p of s.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  if (!(x1 > x0 && y1 > y0)) return {error: 'The cutting edge has to be a closed shape.'};
+  const k = o.size / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, fx = o.mirror ? -1 : 1;
+  const map = pts => toC(pts.map(p => [(p[0] - cx) * k * fx, -(p[1] - cy) * k]));
+
+  let outline = [];
+  for (const it of outs) outline = unite(outline, union(it.subs.filter(s => s.closed).map(s => map(s.pts)), EO));
+  outline = clean(outline);
+  if (!o.holes) outline = union(exPolys(outline).map(e => e.outer));
+  if (!outline.length) return {error: 'The cutting edge has to be a closed shape.'};
+
+  // imprint
+  let raw = [];
+  for (const it of items) {
+    if (it.role === 'line') {
+      const op = it.subs.filter(s => !s.closed).map(s => map(s.pts)), cl = it.subs.filter(s => s.closed).map(s => map(s.pts));
+      raw = raw.concat(offset(op, o.ridge / 2, CL.EndType.etOpenRound), offset(cl, o.ridge / 2, CL.EndType.etClosedLine));
+    } else if (it.role === 'area') raw = raw.concat(union(it.subs.filter(s => s.pts.length > 2).map(s => map(s.pts)), EO));
+  }
+  raw = union(raw);
+  let ridges = clean(inter(raw, outline));
+  if (raw.length && areaOf(ridges) < 0.6 * areaOf(raw)) warn.push('Imprint parts that stick out past the cutting edge were trimmed to it.');
+  const wantImprint = items.some(i => i.role === 'line' || i.role === 'area');
+  if (wantImprint && !ridges.length) warn.push('None of the imprint parts lie inside the cutting edge.');
+  if (ridges.length && o.depth >= o.dough) warn.push('The ridges stop ' + o.depth + ' mm short of the board, so they will not mark ' + o.dough + ' mm dough. Lower the number under Imprint.');
+
+  const H = o.height, lipT = Math.min(o.lipt, H - 2), supT = Math.min(o.supt, H - 3), baseT = Math.max(lipT, supT), ridgeH = Math.max(baseT + 0.6, H - o.depth);
+  if (ridgeH > H - o.depth + 1e-6 && ridges.length) warn.push('The imprint cannot stop that far below the edge on a cutter this low. Ridge height was raised to ' + ridgeH.toFixed(1) + ' mm.');
+  const ring = t => diff(offset(outline, t), outline);
+  const wallRing = ring(o.wall);
+  let base = o.lipw > 0 ? ring(Math.max(o.lipw, o.wall)) : wallRing;
+  const innerLip = o.inlip > 0 ? diff(outline, offset(outline, -o.inlip)) : [];
+  if (innerLip.length) base = unite(base, innerLip);
+
+  // what holds the ridges in place
+  let support = [], supInfo = 'no imprint', autoSegs = [], loose = [];
+  if (ridges.length) {
+    const b = bounds(outline), R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2, hw = o.supw / 2;
+    const crossbar = e => { const rb = bounds([e.outer]), my = (rb.y0 + rb.y1) / 2; return toC([[b.x0 - 1, my - hw], [b.x1 + 1, my - hw], [b.x1 + 1, my + hw], [b.x0 - 1, my + hw]]); };
+    if (o.back === 'plate') { support = outline; supInfo = 'solid plate'; }
+    else if (o.back === 'holes') {
+      const d = o.hole, pitch = d + Math.max(3, d * 0.6), circ = [];
+      for (let r = 0, y = -R - pitch; y <= R + pitch; y += pitch * 0.866, r++) for (let x = -R - pitch + (r % 2) * pitch / 2; x <= R + pitch; x += pitch) {
+        const c = []; for (let k = 0; k < 24; k++) c.push([x + d / 2 * Math.cos(k * Math.PI / 12), y + d / 2 * Math.sin(k * Math.PI / 12)]); circ.push(toC(c)); }
+      // holes stay clear of the wall and of every ridge, so the plate keeps a rim around each of them
+      let cut = diff(inter(circ, offset(outline, -2.5)), offset(ridges, 1.5));
+      cut = offset(offset(cut, -0.75), 0.75);
+      const keep = exPolys(cut).filter(e => !e.holes.length && Math.abs(area2(e.outer)) / 2 / S / S > 0.6 * Math.PI * d * d / 4).map(e => e.outer); // whole holes only, and none that fences a ridge in
+      support = keep.length ? diff(outline, keep) : outline; supInfo = 'plate, ' + keep.length + ' vent holes';
+    } else if (o.back === 'bars') {
+      const pitch = Math.max(4, o.pitch), a = o.diag ? Math.PI / 4 : 0, ux = Math.cos(a), uy = Math.sin(a), rects = [], far = R + pitch;
+      for (const [cx, cy] of [[ux, uy], [-uy, ux]]) for (let v = -Math.floor(far / pitch) * pitch; v <= far; v += pitch) {
+        const P = (t, w) => [cx * t - cy * w, cy * t + cx * w];
+        rects.push(toC([P(-far, v - hw), P(far, v - hw), P(far, v + hw), P(-far, v + hw)])); }
+      let grid = union(rects); const hold = unite(grid, wallRing); let extra = 0;
+      for (const e of exPolys(ridges)) { if (areaOf(inter([e.outer], hold)) > 0.3) continue; rects.push(crossbar(e)); extra++; } // a piece the grid missed
+      if (extra) grid = union(rects);
+      support = inter(grid, outline); supInfo = 'grid of bars' + (extra ? ', ' + extra + ' extra' : '');
+    } else if (o.back === 'custom') { supInfo = ''; }
+    else {
+      const st = smartStruts(ridges, outline, o.supw, o.span); autoSegs = st.segs;
+      supInfo = st.pieces + (st.pieces === 1 ? ' piece, ' : ' pieces, ') + st.rects.length + ' struts';
+      support = inter(union(st.rects.concat(st.loose.map(crossbar))), outline);
+    }
+  }
+
+  // struts the person drew themselves, kept as fractions of the cookie size in the unmirrored view
+  const mine = (o.custom || []).map(c => { const ax = c.ax * o.size * fx, ay = c.ay * o.size, bx = c.bx * o.size * fx, by = c.by * o.size, L = Math.hypot(bx - ax, by - ay); if (L < 0.2) return null;
+    const ux = (bx - ax) / L, uy = (by - ay) / L, hx = -uy * o.supw / 2, hy = ux * o.supw / 2, e = 0.6;
+    const r = toC([[ax - ux * e - hx, ay - uy * e - hy], [bx + ux * e - hx, by + uy * e - hy], [bx + ux * e + hx, by + uy * e + hy], [ax - ux * e + hx, ay - uy * e + hy]]); return area2(r) < 0 ? r.reverse() : r; }).filter(Boolean);
+  const mineIn = mine.length && o.back !== 'plate' && o.back !== 'holes' ? inter(union(mine), outline) : [];
+  if (mineIn.length) { support = support.length ? unite(support, mineIn) : mineIn; supInfo = ridges.length && o.back !== 'custom' ? supInfo + ', ' + mine.length + ' own' : mine.length + (mine.length === 1 ? ' own strut' : ' own struts'); }
+  if (o.back === 'custom' && ridges.length) { // nothing is added automatically here, so say which pieces still hang loose
+    const inner = offset(outline, -0.06);
+    for (const e of exPolys(unite(unite(ridges, support), innerLip))) if (areaOf(diff([e.outer], inner)) < 1e-4) loose = loose.concat(inter(ridges, [e.outer]));
+    const nl = exPolys(loose).length;
+    supInfo = mine.length + (mine.length === 1 ? ' own strut' : ' own struts') + (nl ? ', ' + nl + ' loose' : '');
+    if (nl) warn.push(nl + (nl === 1 ? ' ridge piece is' : ' ridge pieces are') + ' not held by anything yet. Draw a strut from each orange piece to the wall or to a piece that is already held.');
+  }
+
+  const feats = [];
+  if (support.length) feats.push({p: support, h: supT});
+  if (ridges.length) { feats.push({p: ridges, h: ridgeH}); if (o.foot && ridgeH - 6 > baseT + 1) feats.push({p: inter(offset(ridges, 0.6), outline), h: ridgeH - 6}); }
+
+  // cutting edge: the outside of the wall from the bed up, as [distance out from the cookie face, height]
+  const W = o.wall, tipW = Math.min(o.tip, W), room = H - baseT - 1;
+  let prof = [[W, H]];
+  if (o.edge !== 'flat' && tipW < W - 0.05) {
+    if (o.edge === 'blade') { const bl = Math.min(o.edgeh, room * 0.6), tp = Math.min((W - tipW) * 2, room - bl); prof = [[W, H - bl - tp], [tipW, H - bl], [tipW, H]]; }
+    else prof = [[W, H - Math.min(o.edgeh, room)], [tipW, H]];
+  }
+  // the wall, and the lip when its edges are softened, are swept as one cross-section
+  const LW = Math.max(o.lipw, W); let shell = null, lipLoop = null;
+  if (o.lipedge !== 'square' && LW > W + 0.6) {
+    const round = o.lipedge === 'round', e = o.lipsoft, c = Math.min(e, lipT * 0.45), r = Math.min(e, lipT - c - 0.1, (LW - W) * 0.4), f = Math.min(e, (LW - W) * 0.4, prof[0][1] - lipT - 0.5);
+    const L = [[0, 0], [LW - c, 0], [LW, c]]; // the edge you press on sits on the bed, so it gets a 45 degree chamfer either way
+    if (round) for (let i = 0; i <= 4; i++) { const a = i / 8 * Math.PI; L.push([LW - r + r * Math.cos(a), lipT - r + r * Math.sin(a)]); } else L.push([LW, lipT - r], [LW - r, lipT]);
+    if (f > 0.05) { if (round) for (let i = 0; i <= 4; i++) { const a = i / 8 * Math.PI; L.push([W + f - f * Math.sin(a), lipT + f - f * Math.cos(a)]); } else L.push([W + f, lipT], [W, lipT + f]); } else L.push([W, lipT]);
+    L.push(...prof, [0, H]);
+    shell = skin(outline, L);
+    if (shell) lipLoop = L; else warn.push('The lip edges stay square on this outline, because it has gaps so narrow that the lip closes them up.');
+  }
+  if (!shell) shell = skin(outline, [[0, 0], [W, 0], ...prof, [0, H]]);
+  if (lipLoop) { if (innerLip.length) feats.push({p: innerLip, h: lipT}); } else feats.push({p: base, h: lipT});
+  if (shell) feats.push({p: lipLoop ? ring(LW) : wallRing, h: H});
+  else { // the outline has gaps too narrow for a smooth skin: build the edge in fine steps instead
+    let d0 = W, z0 = 0;
+    for (const [d1, z1] of prof) {
+      if (d0 === d1) feats.push({p: ring(d1), h: z1});
+      else { const n = Math.max(2, Math.min(12, Math.ceil((z1 - z0) / 0.2))); for (let i = 1; i <= n; i++) feats.push({p: ring(d0 + (d1 - d0) * i / n), h: z0 + (z1 - z0) * i / n}); }
+      d0 = d1; z0 = z1; }
+  }
+
+  // stack: region i is everything at least as tall as level i
+  const levels = [...new Set(feats.map(f => +f.h.toFixed(4)))].sort((a, b) => a - b);
+  const regions = levels.map(z => union([].concat(...feats.filter(f => f.h >= z - 1e-6).map(f => f.p))));
+  // Each band (the part of the plan that ends at one height) becomes its own closed column from the bed up.
+  // The columns touch along their sides; slicers merge them into one part. The wall is one smooth skin of its own.
+  let tris = [];
+  const column = (paths, z) => { const t = [];
+    if (!paths.length) return t;
+    // grow by 2 microns: neighbours overlap a hair instead of only touching, which keeps every column a simple shape
+    const co = new CL.ClipperOffset(2, 20); co.AddPaths(paths, CL.JoinType.jtMiter, CL.EndType.etClosedPolygon); const grown = new CL.Paths(); co.Execute(grown, 2);
+    for (const e of exPolys(CL.Clipper.CleanPolygons(grown, 1.5))) {
+      let outer = tidy(e.outer); if (outer.length < 3 || Math.abs(area2(outer)) < 2000) continue;
+      if (area2(outer) < 0) outer.reverse();
+      const holes = e.holes.map(tidy).filter(h => h.length > 2 && Math.abs(area2(h)) > 2000).map(h => area2(h) > 0 ? h.reverse() : h);
+      const flat = [], hi = []; const put = r => { for (const p of r) flat.push(p.X, p.Y); };
+      put(outer); for (const h of holes) { hi.push(flat.length / 2); put(h); }
+      const idx = earcut(flat, hi);
+      for (let k = 0; k < idx.length; k += 3) { let a = idx[k], b = idx[k + 1], c = idx[k + 2];
+        const ar = (flat[b*2] - flat[a*2]) * (flat[c*2+1] - flat[a*2+1]) - (flat[c*2] - flat[a*2]) * (flat[b*2+1] - flat[a*2+1]);
+        if (ar === 0) continue; if (ar < 0) { const w = b; b = c; c = w; }
+        const ax = flat[a*2] / S, ay = flat[a*2+1] / S, bx = flat[b*2] / S, by = flat[b*2+1] / S, qx = flat[c*2] / S, qy = flat[c*2+1] / S;
+        t.push(ax, ay, z, bx, by, z, qx, qy, z, ax, ay, 0, qx, qy, 0, bx, by, 0); }
+      for (const r of [outer, ...holes]) for (let i = 0, n = r.length; i < n; i++) { const ax = r[i].X / S, ay = r[i].Y / S, bx = r[(i + 1) % n].X / S, by = r[(i + 1) % n].Y / S;
+        t.push(ax, ay, 0, bx, by, 0, bx, by, z, ax, ay, 0, bx, by, z, ax, ay, z); }
+    }
+    return weld(t); };
+  for (let i = 0; i < levels.length - (shell ? 1 : 0); i++) tris = tris.concat(column(i + 1 < levels.length ? diff(regions[i], regions[i + 1]) : regions[i], levels[i]));
+  if (shell) tris = tris.concat(shell);
+  if (!shell && prof.length > 1) warn.push('This outline has very narrow gaps, so the sharpened edge is built in fine steps instead of one smooth slope.');
+  const ob = bounds(outline), fb = bounds(base);
+  return {tris: new Float32Array(tris), warn, outline, ridges, base, support, supInfo, wallRing, smoothEdge: !!shell, lipLoop, prof, lipT, supT, footH: o.foot && ridges.length && ridgeH - 6 > baseT + 1 ? ridgeH - 6 : 0,
+    cookie: [ob.x1 - ob.x0, ob.y1 - ob.y0], foot: [fb.x1 - fb.x0, fb.y1 - fb.y0], fb, ridgeH, H, hasRidges: ridges.length > 0, autoSegs, loose, fx, size: o.size, supw: o.supw, back: o.back};
+}
+/* drop repeated and in-line points from a loop */
+function tidy(r) { let q = r, ch = true; while (ch && q.length > 2) { ch = false; const o = [];
+    for (let i = 0, n = q.length; i < n; i++) { const a = q[(i + n - 1) % n], b = q[i], c = q[(i + 1) % n];
+      if ((b.X === c.X && b.Y === c.Y) || (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X) === 0) ch = true; else o.push(b); }
+    q = o; } return q; }
+
+/* A closed skin swept along every loop of the outline. `loop` is the cross-section of the wall (and lip) as
+   [distance out from the cookie face, height], listed counter-clockwise: out along the bed, up the outside, back over the top,
+   down the cookie face. Returns null when an offset splits or merges loops, which happens when the outline has gaps
+   narrower than the cross-section is wide. */
+function skin(outline, loop) {
+  const Q = loop.map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]).filter((p, i, a) => { const q = a[(i + 1) % a.length]; return p[0] !== q[0] || p[1] !== q[1]; });
+  const ds = [...new Set(Q.map(p => p[0]))].filter(d => d !== 0);
+  const P = (p, z) => [p.X / S, p.Y / S, z]; let out = [];
+  for (const e of exPolys(outline)) for (const [c0, dir] of [[e.outer, 1], ...e.holes.map(h => [h, -1])]) {
+    let c = tidy(c0); if (c.length < 3) continue; if (area2(c) < 0) c = c.slice().reverse();
+    const rings = new Map([[0, c]]);
+    for (const d of ds) { const r = offset([c], d * dir); if (r.length !== 1) return null; const q = tidy(r[0]); if (q.length < 3) return null; if (area2(q) < 0) q.reverse(); rings.set(d, q); }
+    const t = [];
+    const tri = (a, b, c2, up, keepFlat) => { const cr = (b[0] - a[0]) * (c2[1] - a[1]) - (b[1] - a[1]) * (c2[0] - a[0]);
+      if (cr === 0 && !keepFlat) return; if ((cr > 0) === up || cr === 0) t.push(...a, ...b, ...c2); else t.push(...a, ...c2, ...b); };
+    for (let k = 0; k < Q.length; k++) { const [da, za] = Q[k], [db, zb] = Q[(k + 1) % Q.length], A = rings.get(da), B = rings.get(db);
+      if (da === db) { // straight face: it looks outwards on the way up and inwards on the way down
+        const z0 = Math.min(za, zb), z1 = Math.max(za, zb), flip = dir * (zb - za) < 0;
+        for (let i = 0, n = A.length; i < n; i++) { const a = A[i], b = A[(i + 1) % n];
+          if (flip) t.push(...P(a, z0), ...P(b, z1), ...P(b, z0), ...P(a, z0), ...P(a, z1), ...P(b, z1));
+          else t.push(...P(a, z0), ...P(b, z0), ...P(b, z1), ...P(a, z0), ...P(b, z1), ...P(a, z1)); }
+      } else if (za === zb) { // level face between two loops: it looks up where the section runs back in, down where it runs out
+        const big = (da > db) === (dir > 0) ? A : B, small = big === A ? B : A, flat = [];
+        for (const p of big) flat.push(p.X, p.Y); for (const p of small) flat.push(p.X, p.Y);
+        const idx = earcut(flat, [big.length]), V = i => [flat[i * 2] / S, flat[i * 2 + 1] / S, za];
+        for (let i = 0; i < idx.length; i += 3) tri(V(idx[i]), V(idx[i + 1]), V(idx[i + 2]), db < da, false);
+      } else { // sloped face: zip the two loops together, always taking the shorter step
+        const nA = A.length, nB = B.length; let j0 = 0, bd = Infinity;
+        for (let j = 0; j < nB; j++) { const d = (B[j].X - A[0].X) ** 2 + (B[j].Y - A[0].Y) ** 2; if (d < bd) { bd = d; j0 = j; } }
+        let i = 0, j = 0, turn = 0; const zt = [];
+        while (i < nA || j < nB) { const a = A[i % nA], a2 = A[(i + 1) % nA], b = B[(j0 + j) % nB], b2 = B[(j0 + j + 1) % nB];
+          const ga = i < nA ? (a2.X - b.X) ** 2 + (a2.Y - b.Y) ** 2 : Infinity, gb = j < nB ? (a.X - b2.X) ** 2 + (a.Y - b2.Y) ** 2 : Infinity;
+          const q = ga <= gb ? [P(a, za), P(a2, za), P(b, zb)] : [P(a, za), P(b2, zb), P(b, zb)]; if (ga <= gb) i++; else j++;
+          turn += (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]); zt.push(q); }
+        // the whole band is turned one way, so a tiny fold at a tight corner cannot flip a single triangle against its neighbours
+        const keep = (turn > 0) === (db < da);
+        for (const q of zt) if (keep) t.push(...q[0], ...q[1], ...q[2]); else t.push(...q[0], ...q[2], ...q[1]);
+      } }
+    out = out.concat(weld(t));
+  }
+  return out;
+}
+
+/* Smart struts: tie every ridge piece to the wall or to a neighbour with short straight struts.
+   1. shoot a ray straight out of each piece every half millimetre and note what it hits first
+   2. join everything to the wall with the shortest of those (a spanning tree)
+   3. give each piece a second hold on its far side, and more along long pieces
+   4. anchor groups of linked pieces to the wall at well spread points */
+function smartStruts(ridges, outline, w, span) {
+  const isl = exPolys(ridges), N = isl.length, WALL = N, segs = [], samp = [], att = [], touch = [], wallPts = isl.map(() => []);
+  const addRing = (r, owner) => { for (let i = 0, n = r.length; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; segs.push(a.X / S, a.Y / S, b.X / S, b.Y / S, owner); } };
+  const lenOf = r => { let l = 0; for (let k = 0, n = r.length; k < n; k++) l += Math.hypot(r[(k + 1) % n].X - r[k].X, r[(k + 1) % n].Y - r[k].Y) / S; return l; };
+  for (const r of outline) addRing(r, WALL);
+  const ringsOf = isl.map(e => [area2(e.outer) > 0 ? e.outer : e.outer.slice().reverse(), ...e.holes.map(h => area2(h) < 0 ? h : h.slice().reverse())]);
+  let perim = 0; ringsOf.forEach((rs, i) => rs.forEach(r => { addRing(r, i); perim += lenOf(r); }));
+  const step0 = Math.max(0.5, perim / 3000);
+  ringsOf.forEach((rs, i) => { const sp = samp[i] = []; att[i] = [];
+    for (const r of rs) { const step = Math.min(step0, lenOf(r) / 12); if (!(step > 0)) continue; let t = step / 2;
+      for (let k = 0, n = r.length; k < n; k++) { const ax = r[k].X / S, ay = r[k].Y / S, dx = r[(k + 1) % n].X / S - ax, dy = r[(k + 1) % n].Y / S - ay, L = Math.hypot(dx, dy); if (L < 1e-9) continue;
+        for (; t < L; t += step) sp.push(ax + dx / L * t, ay + dy / L * t, dy / L, -dx / L); t -= L; } } });
+  const cands = [], byIsl = isl.map(() => []), nS = segs.length;
+  for (let i = 0; i < N; i++) { const sp = samp[i];
+    for (let k = 0; k < sp.length; k += 4) { const px = sp[k], py = sp[k + 1], nx = sp[k + 2], ny = sp[k + 3]; let best = Infinity, bo = -1, bs = 0;
+      for (let q = 0; q < nS; q += 5) { const ax = segs[q], ay = segs[q + 1], ex = segs[q + 2] - ax, ey = segs[q + 3] - ay, den = nx * ey - ny * ex; if (den > -1e-12 && den < 1e-12) continue;
+        const t = ((ax - px) * ey - (ay - py) * ex) / den; if (t >= best || t < (segs[q + 4] === i ? 0.05 : -0.05)) continue;
+        const u = ((ax - px) * ny - (ay - py) * nx) / den; if (u < -1e-9 || u > 1 + 1e-9) continue;
+        best = t; bo = segs[q + 4]; bs = q; }
+      if (bo < 0 || bo === i) continue; // nothing, or its own other side
+      const len = Math.max(0, best);
+      if (bo === WALL && len < 0.08) { att[i].push(px, py); wallPts[i].push(px, py); touch[i] = 1; continue; } // already on the wall here
+      const ex = segs[bs + 2] - segs[bs], ey = segs[bs + 3] - segs[bs + 1], L = Math.hypot(ex, ey) || 1, along = Math.abs(nx * ex + ny * ey) / L, across = Math.abs(nx * ey - ny * ex) / L;
+      const c = {i, j: bo, px, py, nx, ny, len, ext: 0.5 + Math.min(3, w / 2 * along / Math.max(0.2, across)), used: false};
+      cands.push(c); byIsl[i].push(c); } }
+  const par = []; for (let i = 0; i <= N; i++) par.push(i);
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  const chosen = [], take = c => { c.used = true; chosen.push(c); att[c.i].push(c.px, c.py); (c.j === WALL ? wallPts[c.i] : att[c.j]).push(c.px + c.nx * c.len, c.py + c.ny * c.len); par[find(c.i)] = find(c.j); };
+  for (let i = 0; i < N; i++) if (touch[i]) par[find(i)] = find(WALL);
+  cands.sort((a, b) => a.len - b.len);
+  for (const c of cands) if (find(c.i) !== find(c.j)) take(c);
+  for (let i = 0; i < N; i++) { const sp = samp[i];
+    for (let rep = 0; rep < 8; rep++) { const A = att[i], nA = A.length / 2; let fd = -1, fx = 0, fy = 0;
+      for (let k = 0; k < sp.length; k += 4) { let d = Infinity; for (let a = 0; a < A.length; a += 2) { const v = Math.hypot(sp[k] - A[a], sp[k + 1] - A[a + 1]); if (v < d) d = v; } if (d > fd) { fd = d; fx = sp[k]; fy = sp[k + 1]; } }
+      if (nA >= 2 ? fd <= span : fd < 1.2) break; // well held already
+      const r = nA ? Math.max(1, fd * 0.5) : Infinity; let best = null;
+      for (const c of byIsl[i]) if (!c.used && c.len <= 40 && Math.hypot(c.px - fx, c.py - fy) <= r && (!best || c.len < best.len)) best = c;
+      if (!best) break; take(best); } }
+  // 4. pieces linked to each other form a group: no part of a group may sit further than `span` from one of its holds on the wall
+  const stuck = new Set();
+  for (let rep = 0; rep < 4 * N + 8; rep++) {
+    const g = []; for (let i = 0; i < N; i++) g.push(i);
+    const gf = x => { while (g[x] !== x) { g[x] = g[g[x]]; x = g[x]; } return x; };
+    for (const c of chosen) if (c.j !== WALL) g[gf(c.i)] = gf(c.j);
+    const groups = new Map(); for (let i = 0; i < N; i++) { const r = gf(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+    let pick = null;
+    for (const [r, mem] of groups) { if (stuck.has(mem[0])) continue; const A = [].concat(...mem.map(i => wallPts[i])); if (!A.length) continue;
+      let fd = -1, fx = 0, fy = 0;
+      for (const i of mem) { const sp = samp[i]; for (let k = 0; k < sp.length; k += 4) { let d = Infinity; for (let a = 0; a < A.length; a += 2) { const v = Math.hypot(sp[k] - A[a], sp[k + 1] - A[a + 1]); if (v < d) d = v; } if (d > fd) { fd = d; fx = sp[k]; fy = sp[k + 1]; } } }
+      if (fd > span && (!pick || fd > pick.fd)) pick = {r, mem, fd, fx, fy}; }
+    if (!pick) break;
+    const rr = Math.max(1, pick.fd * 0.5); let best = null;
+    // only a strut that brings a hold on the wall clearly closer to that far point is worth adding
+    const near = (pts) => { let d = Infinity; for (let a = 0; a < pts.length; a += 2) d = Math.min(d, Math.hypot(pts[a] - pick.fx, pts[a + 1] - pick.fy)); return d; };
+    for (const i of pick.mem) for (const c of byIsl[i]) { if (c.used || c.len > 40 || (best && c.len >= best.len) || Math.hypot(c.px - pick.fx, c.py - pick.fy) > rr) continue;
+      const gain = c.j === WALL ? near([c.px + c.nx * c.len, c.py + c.ny * c.len]) : gf(c.j) !== pick.r ? near([].concat(...groups.get(gf(c.j)).map(m => wallPts[m]))) : Infinity;
+      if (gain <= 0.7 * pick.fd) best = c; }
+    if (best) take(best); else stuck.add(pick.mem[0]);
+  }
+  const rects = chosen.map(c => { const x0 = c.px - c.nx * 0.5, y0 = c.py - c.ny * 0.5, x1 = c.px + c.nx * (c.len + c.ext), y1 = c.py + c.ny * (c.len + c.ext), hx = -c.ny * w / 2, hy = c.nx * w / 2;
+    return toC([[x0 - hx, y0 - hy], [x1 - hx, y1 - hy], [x1 + hx, y1 + hy], [x0 + hx, y0 + hy]]); });
+  const lines = chosen.map(c => { const l = c.len + Math.max(0, c.ext - 0.6); return [c.px, c.py, c.px + c.nx * l, c.py + c.ny * l]; });
+  return {rects, segs: lines, pieces: N, loose: isl.filter((e, i) => find(i) !== find(WALL))};
+}
+/* where one layer's outline runs along another's, add the missing corner points so the mesh closes */
+function weld(t) {
+  const K = v => Math.round(v * 1000), key = (x, y) => K(x) * 65536 * 4 + K(y);
+  for (let pass = 0; pass < 4; pass++) {
+    const E = new Map(), n = t.length;
+    const ek = (i, j) => K(t[i]) + ',' + K(t[i + 1]) + ',' + K(t[i + 2]) + '|' + K(t[j]) + ',' + K(t[j + 1]) + ',' + K(t[j + 2]);
+    for (let i = 0; i < n; i += 9) for (let e = 0; e < 3; e++) { const k = ek(i + e * 3, i + ((e + 1) % 3) * 3); E.set(k, (E.get(k) || 0) + 1); }
+    const open = [], byZ = new Map();
+    for (let i = 0; i < n; i += 9) for (let e = 0; e < 3; e++) { const a = i + e * 3, b = i + ((e + 1) % 3) * 3;
+      if (K(t[a + 2]) !== K(t[b + 2]) || (E.get(ek(b, a)) || 0) === E.get(ek(a, b))) continue;
+      open.push([i, e]); const z = K(t[a + 2]); let g = byZ.get(z); if (!g) byZ.set(z, g = new Map());
+      for (const v of [a, b]) { const c = Math.floor(t[v] / 2) + ',' + Math.floor(t[v + 1] / 2); let l = g.get(c); if (!l) g.set(c, l = new Map()); l.set(key(t[v], t[v + 1]), [t[v], t[v + 1]]); } }
+    if (!open.length) break;
+    const out = [], done = new Set(); let changed = false;
+    for (const [i, e] of open) { if (done.has(i)) continue;
+      const a = i + e * 3, b = i + ((e + 1) % 3) * 3, c = i + ((e + 2) % 3) * 3, g = byZ.get(K(t[a + 2]));
+      const ax = t[a], ay = t[a + 1], bx = t[b], by = t[b + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; if (L2 < 1e-9) continue;
+      const mid = [];
+      for (let cx = Math.floor(Math.min(ax, bx) / 2); cx <= Math.floor(Math.max(ax, bx) / 2); cx++) for (let cy = Math.floor(Math.min(ay, by) / 2); cy <= Math.floor(Math.max(ay, by) / 2); cy++) {
+        const l = g.get(cx + ',' + cy); if (!l) continue;
+        for (const p of l.values()) { const u = ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2; if (u <= 1e-6 || u >= 1 - 1e-6) continue;
+          if (Math.abs((p[0] - ax) * dy - (p[1] - ay) * dx) / Math.sqrt(L2) > 0.0025) continue;
+          if ((K(p[0]) === K(ax) && K(p[1]) === K(ay)) || (K(p[0]) === K(bx) && K(p[1]) === K(by))) continue; mid.push([u, p[0], p[1]]); } }
+      if (!mid.length) continue;
+      mid.sort((p, q) => p[0] - q[0]); done.add(i); changed = true;
+      const z = t[a + 2]; let px = ax, py = ay;
+      for (const m of mid.concat([[1, bx, by]])) { out.push(px, py, z, m[1], m[2], z, t[c], t[c + 1], t[c + 2]); px = m[1]; py = m[2]; } }
+    if (!changed) break;
+    const keep = []; for (let i = 0; i < n; i += 9) if (!done.has(i)) for (let j = 0; j < 9; j++) keep.push(t[i + j]);
+    t = keep.concat(out);
+  }
+  return t;
+}
+function stlBlob(tris) {
+  const n = tris.length / 9, buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
+  const head = 'Imprint cookie cutter, mm'; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true); let o = 84;
+  for (let t = 0; t < n; t++) { const p = t * 9;
+    const ux = tris[p+3] - tris[p], uy = tris[p+4] - tris[p+1], uz = tris[p+5] - tris[p+2], vx = tris[p+6] - tris[p], vy = tris[p+7] - tris[p+1], vz = tris[p+8] - tris[p+2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+    dv.setFloat32(o, nx / l, true); dv.setFloat32(o + 4, ny / l, true); dv.setFloat32(o + 8, nz / l, true); o += 12;
+    for (let j = 0; j < 9; j++) { dv.setFloat32(o, tris[p + j], true); o += 4; } o += 2; }
+  return new Blob([buf]);
+}
+
+/* ---------------- views ---------------- */
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let T = null;
+function init3d() {
+  if (T || !window.THREE) return;
+  const el = $('three'), renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 1, 5000); cam.up.set(0, 0, 1);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6470, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-80, -140, 220); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(160, 90, 60); scene.add(fill);
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: 0xf0ede6, roughness: 0.72, metalness: 0, flatShading: true}));
+  scene.add(mesh);
+  const controls = new THREE.OrbitControls(cam, renderer.domElement); controls.enableDamping = false;
+  const draw = () => renderer.render(scene, cam); controls.addEventListener('change', draw);
+  const size = () => { const w = el.clientWidth || 2, h = el.clientHeight || 2; renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); };
+  new ResizeObserver(size).observe(el);
+  T = {mesh, cam, controls, draw, size, framed: 0};
+}
+function show3d(m) {
+  init3d(); if (!T) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.tris, 3));
+  T.mesh.geometry.dispose(); T.mesh.geometry = g;
+  const r = Math.max(m.foot[0], m.foot[1]);
+  if (Math.abs(T.framed - r) > r * 0.25) { T.framed = r; T.controls.target.set(0, 0, m.H / 3); T.cam.position.set(-r * 0.55, -r * 1.25, r * 1.15); T.controls.update(); }
+  T.size();
+}
+let planT = null, drag = null;
+function drawPlan(m) {
+  const cv = $('plan'); if (cv.hidden) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  if (!m) return;
+  const pad = 28, fw = m.fb.x1 - m.fb.x0, fh = m.fb.y1 - m.fb.y0, k = Math.min((w - 2 * pad) / fw, (h - 2 * pad) / fh), flip = $('mirror').checked ? -1 : 1;
+  const mx = (m.fb.x0 + m.fb.x1) / 2, my = (m.fb.y0 + m.fb.y1) / 2;
+  const fillP = (paths, col, a = 1) => { g.beginPath(); for (const p of paths) { p.forEach((q, i) => { const X = w / 2 + (q.X / S - mx) * k * flip * (flip < 0 ? 1 : 1), Y = h / 2 - (q.Y / S - my) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); } g.globalAlpha = a; g.fillStyle = col; g.fill('evenodd'); g.globalAlpha = 1; };
+  fillP(m.outline, css('--panel'));
+  fillP(m.base, css('--base'), 0.55);
+  if (m.support.length) fillP(m.support, css('--base'), 0.8);
+  fillP(m.ridges, css('--imprint'));
+  if (m.loose.length) fillP(m.loose, css('--loose'));
+  fillP(m.wallRing, css('--cut'));
+  planT = {w, h, k, mx, my, flip};
+  const seg = (x0, y0, x1, y1, col, a) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineWidth = Math.max(2, m.supw * k); g.strokeStyle = col; g.globalAlpha = a; g.stroke(); g.globalAlpha = 1; };
+  const SX = u => w / 2 + (u * m.size * m.fx - mx) * k * flip, SY = v => h / 2 - (v * m.size - my) * k;
+  if (m.back !== 'plate' && m.back !== 'holes') for (const c of state.custom) seg(SX(c.ax), SY(c.ay), SX(c.bx), SY(c.by), css('--muted'), 0.85);
+  if (drag) seg(drag.x0, drag.y0, drag.x1, drag.y1, css('--cut'), 0.55);
+}
+
+function drawProfile(m, o) {
+  const svg = $('profile'); svg.textContent = ''; if (!m) return;
+  const Wd = svg.clientWidth || 300, Hd = 156, pad = 16, lip = Math.max(o.lipw, o.wall), left = m.hasRidges ? 11 : 3;
+  const k = Math.min((Hd - 2 * pad) / m.H, (Wd - 2 * pad - 86) / (lip + left)), x0 = pad + left * k, yb = Hd - pad;
+  svg.setAttribute('viewBox', '0 0 ' + Wd + ' ' + Hd);
+  const X = x => +(x0 + x * k).toFixed(1), Y = y => +(yb - y * k).toFixed(1);
+  const add = (tag, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in at) e.setAttribute(a, at[a]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
+  const poly = (cls, pts) => add('polygon', {class: cls, points: pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')});
+  const dough = Math.min(o.dough, m.H);
+  add('rect', {class: 'g', x: 0, y: Y(m.H), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough the cutter is pressed through
+  poly('b', m.lipLoop || [[0, 0], [lip, 0], [lip, m.lipT], [0, m.lipT]]);
+  if (o.inlip > 0) poly('b', [[-Math.min(o.inlip, left), 0], [0, 0], [0, m.lipT], [-Math.min(o.inlip, left), m.lipT]]);
+  const c = -6, hw = o.ridge / 2, fh = m.footH;
+  if (m.hasRidges) {
+    poly('b', [[-left, 0], [0, 0], [0, m.supT], [-left, m.supT]]);
+    poly('r', fh ? [[c - hw - 0.6, 0], [c + hw + 0.6, 0], [c + hw + 0.6, fh], [c + hw, fh], [c + hw, m.ridgeH], [c - hw, m.ridgeH], [c - hw, fh], [c - hw - 0.6, fh]] : [[c - hw, 0], [c + hw, 0], [c + hw, m.ridgeH], [c - hw, m.ridgeH]]);
+  }
+  poly('w', [[0, 0], [o.wall, 0], ...m.prof, [0, m.H]]);
+  add('line', {class: 'd', x1: 0, y1: Y(m.H), x2: Wd, y2: Y(m.H)});
+  const tipW = m.prof[m.prof.length - 1][0];
+  add('text', {x: X(Math.max(tipW, 0)) + 8, y: Y(m.H) - 4}, 'edge ' + (+tipW.toFixed(2)) + ' mm');
+  add('text', {x: X(o.wall) + 8, y: Y(m.H - dough / 2) + 4}, 'dough ' + (+o.dough.toFixed(1)) + ' mm');
+  add('text', {x: X(o.wall) + 8, y: Math.min(Y(m.H * 0.3), Y(m.lipT) - 6)}, 'wall ' + (+o.wall.toFixed(2)) + ' mm');
+  if (m.hasRidges) { add('line', {class: 'd', x1: X(c), y1: Y(m.ridgeH), x2: X(c), y2: Y(m.H)});
+    add('text', {x: X(c - hw) - 5, y: Y((m.ridgeH + m.H) / 2) + 4, 'text-anchor': 'end'}, (+(m.H - m.ridgeH).toFixed(1)) + ' mm'); }
+}
+
+/* ---------------- app ---------------- */
+let state = {items: [], name: 'gingerbread-dancer', model: null, custom: [], drawing: false, plan: false}, dl = null, timer = 0;
+const num = (id, def, lo, hi) => { const v = parseFloat($(id).value); return Math.min(hi, Math.max(lo, isFinite(v) ? v : def)); };
+const opts = () => ({size: num('size', 150, 5, 500), height: num('height', 25, 5, 60), dough: num('dough', 6, 0.5, 30), depth: num('depth', 3.5, 0.5, 30), ridge: num('ridge', 1, 0.2, 10), foot: $('foot').checked,
+  back: $('back').value, supw: num('supw', 2, 0.8, 8), span: num('span', 18, 6, 200), pitch: num('pitch', 12, 4, 100), hole: num('hole', 5, 2, 30), supt: num('supt', 2.4, 0.6, 10), diag: $('diag').checked,
+  edge: $('edge').value, wall: num('wall', 1.2, 0.4, 6), tip: num('tip', 0.45, 0.2, 4), edgeh: num('edgeh', 3, 0.5, 30),
+  lipw: num('lipw', 4, 0, 30), lipt: num('lipt', 1.6, 0.4, 10), inlip: num('inlip', 0, 0, 30), lipedge: $('lipedge').value, lipsoft: num('lipsoft', 0.8, 0.2, 3), mirror: $('mirror').checked, holes: $('holes').checked, custom: state.custom});
+const HINTS = {struts: 'Each ridge piece is tied to the wall or a neighbour by the shortest struts, from at least two sides. The back stays open, so you can push the dough out.',
+  bars: 'A regular grid across the open back. Any piece the grid misses gets a bar of its own.',
+  custom: 'Nothing is added for you. Draw every strut yourself on the plan. Pieces that are not held yet show in orange.',
+  holes: 'A closed back that keeps a rim around every ridge. The holes let air out and let you poke the dough free.',
+  plate: 'A closed back, like a stamp. The strongest hold, but dough can stick to it.'};
+const EDGES = {bevel: 'The outside of the wall slopes smoothly to the tip. The inside stays straight, so the cookie keeps its exact size.',
+  blade: 'A thin strip does the cutting and the full wall below keeps the cutter stiff. Best with walls of 1.6 mm or more.',
+  flat: 'The wall keeps its full thickness all the way up.'};
+const LIPS = {round: 'The edge you press on gets a 45° chamfer, because a round edge cannot print flat on the bed. The other edge is rounded, and the corner where the wall meets the lip is filled in, which also makes it stronger.',
+  chamfer: 'Both lip edges are cut at 45° and the corner where the wall meets the lip is braced.',
+  square: 'Plain square edges.'};
+/* presets: thin is 3 mm dough, regular is 6 mm; the imprint presses about 40% into the dough */
+const PRESETS = {regular: {dough: 6, height: 25, depth: 3.5, ridge: 1, wall: 1.6, tip: 0.45, edgeh: 3, lipw: 5, lipt: 2, supw: 2, supt: 2.4},
+  thin: {dough: 3, height: 25, depth: 1.8, ridge: 0.8, wall: 1.2, tip: 0.45, edgeh: 2, lipw: 4, lipt: 1.6, supw: 2, supt: 2}};
+const PHINTS = {regular: 'For dough rolled about 6 mm, a quarter inch. Sturdier wall and a deeper imprint.',
+  thin: 'For crisp ginger thins rolled about 3 mm. Thinner wall, finer ridges, and a shallow imprint that will not cut through.',
+  custom: 'Your own numbers. Choosing a preset again overwrites them.'};
+function applyPreset(name) { const p = PRESETS[name]; if (p) for (const id in p) $(id).value = p[id]; $('preset').value = name; $('presethint').textContent = PHINTS[name] || ''; }
+function syncUI() { const b = $('back').value, e = $('edge').value, lp = $('lipedge').value;
+  document.querySelectorAll('[data-lip]').forEach(el => { el.hidden = !el.dataset.lip.split(' ').includes(lp); });
+  $('liphint').textContent = LIPS[lp] || ''; $('lipsoftl').textContent = lp === 'chamfer' ? 'Chamfer size' : 'Rounding size';
+  document.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(b); });
+  document.querySelectorAll('[data-edge]').forEach(el => { el.hidden = !el.dataset.edge.split(' ').includes(e); });
+  $('backhint').textContent = HINTS[b] || ''; $('edgehint').textContent = EDGES[e] || '';
+  $('supwl').textContent = b === 'bars' ? 'Bar width' : 'Strut width';
+  $('suptl').textContent = b === 'struts' || b === 'custom' ? 'Strut thickness' : b === 'bars' ? 'Bar thickness' : 'Plate thickness';
+  $('edgehl').textContent = e === 'blade' ? 'Blade height' : 'Bevel height'; }
+function say(lines, err) { const el = $('msgs'); el.textContent = ''; for (const l of lines) { const p = document.createElement('p'); p.textContent = l; el.appendChild(p); } el.style.color = err ? 'var(--imprint)' : ''; }
+function rebuild() {
+  const o = opts(); let m; try { m = build(state.items, o); } catch (e) { m = {error: 'Could not build this shape: ' + e.message}; }
+  if (m.error) { state.model = null; $('dl').disabled = true; say([m.error], true); drawProfile(null); return; }
+  state.model = m; $('dl').disabled = false;
+  const f = v => v.toFixed(1);
+  $('s_cookie').textContent = f(m.cookie[0]) + ' × ' + f(m.cookie[1]) + ' mm';
+  $('s_foot').textContent = f(m.foot[0]) + ' × ' + f(m.foot[1]) + ' mm';
+  $('s_ridge').textContent = m.hasRidges ? f(m.ridgeH) + ' of ' + f(m.H) + ' mm' : 'no imprint';
+  $('s_sup').textContent = m.supInfo;
+  const n = m.tris.length / 9; $('s_stl').textContent = n.toLocaleString() + ' triangles · ' + ((84 + n * 50) / 1048576).toFixed(1) + ' MB';
+  say((state.notes || []).concat(m.warn));
+  const press = o.dough - (m.H - m.ridgeH); $('depthnote').textContent = !m.hasRidges ? 'Bigger number, shallower print in the dough' : press > 0.05 ? 'Presses ' + (+press.toFixed(1)) + ' mm into ' + o.dough + ' mm dough' : 'Too far: the ridges will not touch ' + o.dough + ' mm dough';
+  show3d(m); drawPlan(m); drawProfile(m, o);
+}
+const later = () => { clearTimeout(timer); timer = setTimeout(rebuild, 120); };
+function listParts() {
+  const box = $('parts'); box.textContent = '';
+  const labels = {outline: 'Cutting edge', line: 'Imprint ridge', area: 'Imprint raised area', ignore: 'Ignore'};
+  state.items.forEach(it => {
+    const row = document.createElement('div'); row.className = 'part';
+    const sw = document.createElement('span'), nm = document.createElement('span'), sel = document.createElement('select');
+    const paint = () => { sw.className = 'sw ' + (it.role === 'outline' ? 'c' : it.role === 'ignore' ? 'n' : 'i'); };
+    nm.className = 'n'; nm.textContent = it.name; nm.title = it.name; sel.setAttribute('aria-label', 'Job of ' + it.name);
+    for (const r in labels) { if (r === 'outline' && !it.area) continue; const op = document.createElement('option'); op.value = r; op.textContent = labels[r]; sel.appendChild(op); }
+    sel.value = it.role; sel.onchange = () => { it.role = sel.value; paint(); rebuild(); };
+    paint(); row.append(sw, nm, sel); box.appendChild(row);
+  });
+}
+function setDesign(d, name) {
+  guessRoles(d.items); state.items = d.items; state.custom = []; ownUI(); state.notes = d.notes; state.name = name.replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '').trim() || 'cookie';
+  if (d.unit) { let w = 0; for (const it of d.items) if (it.role === 'outline') { let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity; for (const s of it.subs) for (const p of s.pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); e = Math.max(e, p[1]); } w = Math.max(w, b - a, e - c); }
+    const mm = Math.round(w * d.unit); if (mm >= 5 && Math.abs(mm - num('size', 150, 5, 500)) > 1) state.notes = (state.notes || []).concat('This file is drawn ' + mm + ' mm long. The cutter is scaled to the "Longest side" setting instead.'); }
+  if (T) T.framed = 0;
+  listParts(); rebuild();
+}
+async function openFile(file) {
+  try {
+    $('fname').textContent = file.name;
+    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) setDesign(readSVG(await file.text()), file.name);
+    else { const url = URL.createObjectURL(file), img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('This picture could not be opened.')); img.src = url; }); URL.revokeObjectURL(url); setDesign(readImage(img), file.name); }
+  } catch (e) { state.items = []; state.model = null; $('parts').textContent = ''; $('dl').disabled = true; say([e.message || 'Could not read this file.'], true); }
+}
+function loadSample() { $('fname').textContent = 'Example: gingerbread dancer'; const d = readSVG(SAMPLE_SVG); d.unit = 0; setDesign(d, 'gingerbread-dancer'); }
+
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
+$('sample').onclick = loadSample;
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', () => $('drop').classList.remove('over'));
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+for (const id of ['dough', 'lipedge', 'lipsoft', 'size', 'height', 'depth', 'ridge', 'foot', 'back', 'supw', 'span', 'pitch', 'hole', 'supt', 'diag', 'edge', 'wall', 'tip', 'edgeh', 'lipw', 'lipt', 'inlip', 'mirror', 'holes']) { $(id).addEventListener('input', later); $(id).addEventListener('change', later); }
+for (const id of ['back', 'edge', 'lipedge']) { $(id).addEventListener('input', syncUI); $(id).addEventListener('change', syncUI); }
+for (const ev of ['input', 'change']) $('preset').addEventListener(ev, () => { applyPreset($('preset').value); later(); });
+for (const id in PRESETS.regular) $(id).addEventListener('input', e => { if (e.isTrusted) applyPreset('custom'); }); // a hand-changed number leaves the preset
+applyPreset('regular'); syncUI();
+function tab(plan) {
+  $('tabplan').setAttribute('aria-selected', plan); $('tab3d').setAttribute('aria-selected', !plan);
+  state.plan = plan; $('plan').hidden = !plan; $('three').style.visibility = plan ? 'hidden' : 'visible';
+  $('cap').textContent = plan ? state.drawing ? 'Drag to draw a strut. Click one of your own struts to remove it.' : 'The cookie as it will look. Blue is the cut, pink is pressed in, grey is the support behind it.' : 'Print orientation, cutting edge up. Drag to turn, scroll to zoom.';
+  if (plan) drawPlan(state.model); else if (T) T.size();
+}
+$('tabplan').onclick = () => tab(true); $('tab3d').onclick = () => tab(false);
+
+/* your own struts: drawn on the plan, stored as fractions of the cookie size */
+function ownUI() { const n = state.custom.length; $('owncount').textContent = n ? n + ' drawn' : 'none yet'; $('undobtn').disabled = $('clearbtn').disabled = !n; }
+function ownChanged() { ownUI(); rebuild(); }
+$('drawbtn').onclick = () => { state.drawing = !state.drawing; $('drawbtn').setAttribute('aria-pressed', state.drawing); $('drawbtn').textContent = state.drawing ? 'Done drawing' : 'Draw on the plan';
+  $('plan').classList.toggle('draw', state.drawing); tab(state.drawing ? true : state.plan); if (state.drawing) $('stage').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+$('undobtn').onclick = () => { state.custom.pop(); ownChanged(); };
+$('clearbtn').onclick = () => { state.custom = []; ownChanged(); };
+$('adoptbtn').onclick = () => { const m = state.model; if (!m || !m.autoSegs.length) return;
+  for (const q of m.autoSegs) state.custom.push({ax: q[0] * m.fx / m.size, ay: q[1] / m.size, bx: q[2] * m.fx / m.size, by: q[3] / m.size});
+  $('back').value = 'custom'; syncUI(); ownChanged(); };
+{ const cv = $('plan'), at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { if (!state.drawing || !state.model || !planT || e.button) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = at(e); drag = {x0: x, y0: y, x1: x, y1: y}; });
+  cv.addEventListener('pointermove', e => { if (!drag) return; [drag.x1, drag.y1] = at(e); drawPlan(state.model); });
+  cv.addEventListener('pointercancel', () => { drag = null; drawPlan(state.model); });
+  cv.addEventListener('pointerup', () => { if (!drag) return; const d = drag, P = planT, m = state.model; drag = null; if (!m) return;
+    const N = (sx, sy) => [(P.mx + (sx - P.w / 2) / (P.k * P.flip)) * m.fx / m.size, (P.my - (sy - P.h / 2) / P.k) / m.size];
+    if (Math.hypot(d.x1 - d.x0, d.y1 - d.y0) < 5) { // a click: remove the strut under it
+      const [u, v] = N(d.x0, d.y0); let hit = -1, best = Math.max(m.supw / 2, 7 / P.k) / m.size;
+      state.custom.forEach((c, i) => { const ex = c.bx - c.ax, ey = c.by - c.ay, t = Math.max(0, Math.min(1, ((u - c.ax) * ex + (v - c.ay) * ey) / (ex * ex + ey * ey || 1))), dist = Math.hypot(u - c.ax - ex * t, v - c.ay - ey * t); if (dist <= best) { best = dist; hit = i; } });
+      if (hit < 0) { drawPlan(m); return; } state.custom.splice(hit, 1);
+    } else { const a = N(d.x0, d.y0), b = N(d.x1, d.y1); state.custom.push({ax: a[0], ay: a[1], bx: b[0], by: b[1]}); }
+    ownChanged(); }); }
+new ResizeObserver(() => drawPlan(state.model)).observe($('stage'));
+
+if (window.claude && claude.use) claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+$('dl').onclick = async () => {
+  if (!state.model) return;
+  const blob = stlBlob(state.model.tris), filename = state.name + '-cutter.stl';
+  if (dl) { try { await dl.save({filename, data: blob}); } catch (e) { if (e && e.code !== 'declined') say(['The file could not be saved here (' + ((e && e.code) || 'unavailable') + '). Open this page in a desktop browser and try again.'], true); } return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { say(['Saving is not available in this view.'], true); }
+};
+loadSample();
+</script>
+</body>
+</html>
