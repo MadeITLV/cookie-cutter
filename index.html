@@ -945,7 +945,11 @@ function drawPlan(m) {
 function drawProfile(m, o) {
   const svg = $('profile'); svg.textContent = ''; if (!m) return;
   const Wd = svg.clientWidth || 300, Hd = 156, pad = 16, lip = Math.max(o.lipw, o.wall), left = m.hasRidges ? 11 : 3;
-  const k = Math.min((Hd - 2 * pad) / m.H, (Wd - 2 * pad - 86) / (lip + left)), x0 = pad + left * k, yb = Hd - pad;
+  const c = -6, hw = o.ridge / 2, fh = m.footH;
+  // the depth label sits left of the ridge, so the drawing moves right far enough for that label to fit
+  const gapTxt = m.hasRidges ? (+(m.H - m.ridgeH).toFixed(1)) + ' mm' : '', gapW = gapTxt ? gapTxt.length * 6.8 + 9 : 0;
+  const k = Math.min((Hd - 2 * pad) / m.H, (Wd - 2 * pad - 86) / (lip + left), gapW ? (Wd - pad - 86 - 4 - gapW) / (lip + hw - c) : Infinity);
+  const x0 = Math.max(pad + left * k, gapW ? 4 + gapW + (hw - c) * k : 0), yb = Hd - pad;
   svg.setAttribute('viewBox', '0 0 ' + Wd + ' ' + Hd);
   const X = x => +(x0 + x * k).toFixed(1), Y = y => +(yb - y * k).toFixed(1);
   const add = (tag, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in at) e.setAttribute(a, at[a]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
@@ -954,7 +958,6 @@ function drawProfile(m, o) {
   add('rect', {class: 'g', x: 0, y: Y(m.H), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough the cutter is pressed through
   poly('b', m.lipLoop || [[0, 0], [lip, 0], [lip, m.lipT], [0, m.lipT]]);
   if (o.inlip > 0) poly('b', [[-Math.min(o.inlip, left), 0], [0, 0], [0, m.lipT], [-Math.min(o.inlip, left), m.lipT]]);
-  const c = -6, hw = o.ridge / 2, fh = m.footH;
   if (m.hasRidges) {
     poly('b', [[-left, 0], [0, 0], [0, m.supT], [-left, m.supT]]);
     poly('r', fh ? [[c - hw - 0.6, 0], [c + hw + 0.6, 0], [c + hw + 0.6, fh], [c + hw, fh], [c + hw, m.ridgeH], [c - hw, m.ridgeH], [c - hw, fh], [c - hw - 0.6, fh]] : [[c - hw, 0], [c + hw, 0], [c + hw, m.ridgeH], [c - hw, m.ridgeH]]);
@@ -966,7 +969,7 @@ function drawProfile(m, o) {
   add('text', {x: X(o.wall) + 8, y: Y(m.H - dough / 2) + 4}, 'dough ' + (+o.dough.toFixed(1)) + ' mm');
   add('text', {x: X(o.wall) + 8, y: Math.min(Y(m.H * 0.3), Y(m.lipT) - 6)}, 'wall ' + (+o.wall.toFixed(2)) + ' mm');
   if (m.hasRidges) { add('line', {class: 'd', x1: X(c), y1: Y(m.ridgeH), x2: X(c), y2: Y(m.H)});
-    add('text', {x: X(c - hw) - 5, y: Y((m.ridgeH + m.H) / 2) + 4, 'text-anchor': 'end'}, (+(m.H - m.ridgeH).toFixed(1)) + ' mm'); }
+    add('text', {x: X(c - hw) - 5, y: Y((m.ridgeH + m.H) / 2) + 4, 'text-anchor': 'end'}, gapTxt); }
 }
 
 /* ---------------- app ---------------- */
