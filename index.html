@@ -10,10 +10,23 @@
 <meta property="og:url" content="https://cookie-cutter.ronny.lv/">
 <meta property="og:title" content="Imprint cookie cutter maker">
 <meta property="og:description" content="Turn your own SVG or PNG drawing into a 3D-printable cookie cutter STL with imprint lines. Runs in your browser, nothing is uploaded.">
-<meta property="og:image" content="https://cookie-cutter.ronny.lv/docs/screenshot-3d.png">
+<meta property="og:site_name" content="Imprint cookie cutter maker">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://cookie-cutter.ronny.lv/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The cookie cutter maker showing a 3D preview of a cutter with imprint ridges">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Imprint cookie cutter maker">
+<meta name="twitter:description" content="Turn your own SVG or PNG drawing into a 3D-printable cookie cutter STL with imprint lines. Runs in your browser, nothing is uploaded.">
+<meta name="twitter:image" content="https://cookie-cutter.ronny.lv/social.png">
+<meta name="theme-color" content="#0d6eb5">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Imprint cookie cutter maker", "url": "https://cookie-cutter.ronny.lv/", "description": "Turn your own SVG or PNG drawing into a 3D-printable cookie cutter STL with imprint lines. Runs in your browser, nothing is uploaded.", "applicationCategory": "DesignApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "image": "https://cookie-cutter.ronny.lv/social.png", "screenshot": "https://cookie-cutter.ronny.lv/docs/screenshot-3d.png", "inLanguage": "en"}</script>
 <style>
 :root{
   --bg:#eceff3; --panel:#f8f9fb; --ink:#18212c; --muted:#5b6878; --line:#cfd6df;
@@ -30,14 +43,29 @@
   }
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);display:flex;flex-direction:column}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 h1{font:700 20px/1.1 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
 .tag{color:var(--muted);font-size:13px;flex:1;min-width:180px}
 .gh{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;text-decoration:none}
 .gh:hover{color:var(--ink);text-decoration:underline}
 .gh svg{width:16px;height:16px;fill:currentColor}
+.about{border-top:1px solid var(--line);background:var(--panel);padding:40px 16px 64px}
+.about-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+.about section{gap:0}
+.about h2{font:700 22px/1.15 var(--display);text-transform:none;letter-spacing:-.01em;color:var(--ink);margin:0 0 10px;text-wrap:balance}
+.about h3{font:600 15px/1.35 var(--body);margin:10px 0 2px}
+.about p{margin:0 0 10px}
+.about p:last-child{margin-bottom:0}
+.about ol,.about ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:7px}
+.about dl{margin:0;display:flex;flex-direction:column}
+.about dt{font-weight:600;margin-top:10px}
+.about dt:first-child{margin-top:0}
+.about dd{margin:0;color:var(--muted)}
+.about a{color:var(--cut)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,360px) 1fr}
 .rail{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:14px 16px 24px;display:flex;flex-direction:column;gap:16px}
 .work{min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -100,7 +128,7 @@ select.full{width:100%;padding:6px 8px;border:1px solid var(--line);border-radiu
 details summary{cursor:pointer;font-weight:500;font-size:14px}
 details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
 @media (max-width:760px){
-  html,body{height:auto}
+  .app{height:auto}
   main{grid-template-columns:1fr}
   .rail{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
   .stage{min-height:70vw}
@@ -108,9 +136,11 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
 </style>
 </head>
 <body>
+<div class="app">
 <header>
   <h1>Imprint cookie cutter maker</h1>
   <span class="tag">Your drawing in, a printable cutter with imprint lines out.</span>
+  <a class="gh" href="#help">Help</a>
   <a class="gh" href="https://github.com/MadeITLV/cookie-cutter" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
 </header>
 <main>
@@ -265,6 +295,61 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
     </div>
   </div>
 </main>
+</div>
+<article class="about" id="help">
+  <div class="about-in">
+    <section>
+      <h2>A cookie cutter and a stamp in one print</h2>
+      <p>Imprint cookie cutter maker turns your own drawing into a 3D-printable cookie cutter. The outline of the drawing becomes the cutting edge, and the lines inside it become ridges that press the details into the dough. Every cookie comes out with its face, buttons or lettering already marked.</p>
+      <p>You get an STL file that is ready for your slicer. The tool is free to use, it runs entirely in your browser, and your drawing never leaves your computer. The source is on <a href="https://github.com/MadeITLV/cookie-cutter" target="_blank" rel="noopener">GitHub</a>.</p>
+    </section>
+    <section>
+      <h2>How to make a cutter</h2>
+      <ol>
+        <li><b>Open your drawing.</b> Click “Open SVG or PNG…” or drop a file anywhere on the page. SVG, PNG, JPG and WebP files work. “Load example” shows what a finished design looks like.</li>
+        <li><b>Check the parts.</b> The biggest closed shape becomes the cutting edge and everything else becomes imprint. If the tool guessed wrong, change a part's job under “Parts found”.</li>
+        <li><b>Pick the dough and the size.</b> Choose the preset for regular or thin gingerbread, then set the longest side of the cookie in millimetres.</li>
+        <li><b>Look it over.</b> The 3D model shows the cutter as it will print. The cookie plan shows the cut line, the imprint and the supports behind it.</li>
+        <li><b>Download the STL and print it.</b> Print with the lip on the bed and the cutting edge pointing up. No supports are needed.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Preparing a drawing</h2>
+      <ul>
+        <li><b>SVG:</b> draw the cookie outline as one closed shape. Draw the details inside it as lines with a stroke, in any colour, or as filled shapes. Convert text to paths first.</li>
+        <li><b>PNG, JPG or WebP:</b> fill the cookie shape with one solid colour on a plain or transparent background, then draw the details on top in a different colour. Details keep the thickness you drew them with.</li>
+        <li>Stroked lines become ridges, and filled shapes become raised areas.</li>
+        <li>Lines thinner than about 0.8 mm may not print, and lines closer than 2 mm to each other blur together in dough.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>What the settings do</h2>
+      <dl>
+        <dt>Dough and size</dt>
+        <dd>How thick you roll the dough, how long the cookie is and how tall the cutter is. The presets fill in starting numbers for 6 mm and 3 mm dough.</dd>
+        <dt>Imprint</dt>
+        <dd>How far the ridges stop below the cutting edge, which sets how deep they press, and how wide a ridge is. The tool shows how many millimetres the ridges press into your dough.</dd>
+        <dt>What holds the ridges</dt>
+        <dd>Ridges that do not touch the wall need something to hold them. Choose smart struts, a grid of bars, struts you draw yourself, or a back plate with or without vent holes. An open back lets you push the dough out.</dd>
+        <dt>Cutting edge</dt>
+        <dd>A bevel that slopes to a fine edge, a thin blade on a sturdy wall, or a flat edge with no sharpening.</dd>
+        <dt>Lip and extras</dt>
+        <dd>The lip is the flange you press on. Set its width, thickness and edge shape, and choose whether to cut out holes inside the outline.</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>Questions</h2>
+      <h3>Is my drawing uploaded anywhere?</h3>
+      <p>No. The file is read and turned into a model inside your browser.</p>
+      <h3>The wrong shape became the cutting edge. What now?</h3>
+      <p>Change its job under “Parts found”. Each part can be the cutting edge, an imprint ridge, a raised imprint area, or ignored. The cutting edge has to be a closed shape.</p>
+      <h3>Why is the 3D model a mirror image of my drawing?</h3>
+      <p>A cutter presses into the dough face down, so the model is mirrored to make the cookie read like the drawing. You can turn this off under “Lip and extras”.</p>
+      <h3>Have the presets been tested?</h3>
+      <p>Not yet. The numbers come from baking and printing guides, and none of them has been test-printed or baked so far, so treat them as a starting point. “Where the preset numbers come from” in the settings lists the sources.</p>
+    </section>
+  </div>
+</article>
 <div id="svghost" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
