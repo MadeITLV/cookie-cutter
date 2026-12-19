@@ -107,6 +107,7 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:v
 .profile{display:block;width:100%;height:156px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .profile .g{fill:var(--dough);opacity:.38}.profile .w{fill:var(--cut)}.profile .r{fill:var(--imprint)}.profile .b{fill:var(--base)}
 .profile .d{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.profile .t{stroke:var(--muted);stroke-width:1.5}
 .profile text{fill:var(--muted);font:11px var(--mono)}
 .lbl{font-size:14px}
 .pair{display:contents}
@@ -226,7 +227,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       </select>
       <p class="hint" id="edgehint"></p>
       <svg id="profile" class="profile" role="img" aria-label="Cross-section of the wall and one ridge"></svg>
-      <p class="hint">Cross-section to scale, cutting edge up. Blue is the wall, pink is one ridge, grey is the lip and the support, and the brown band is the dough.</p>
+      <p class="hint">Cross-section to scale, as you press it into dough on the table: lip on top, cutting edge down. Blue is the wall, pink is one ridge, grey is the lip and the support, and the brown band is the dough.</p>
       <div class="grid">
         <label for="wall">Wall thickness</label><div class="num"><input id="wall" type="number" min="0.4" max="4" step="0.1" value="1.2"><span>mm</span></div>
         <div class="pair" data-edge="bevel blade"><label for="tip">Edge width at the tip<small>About one nozzle width</small></label><div class="num"><input id="tip" type="number" min="0.2" max="2" step="0.05" value="0.45"><span>mm</span></div></div>
@@ -949,14 +950,14 @@ function drawProfile(m, o) {
   // the depth label sits left of the ridge, so the drawing moves right far enough for that label to fit
   const gapTxt = m.hasRidges ? (+(m.H - m.ridgeH).toFixed(1)) + ' mm' : '', gapW = gapTxt ? gapTxt.length * 6.8 + 9 : 0;
   const k = Math.min((Hd - 2 * pad) / m.H, (Wd - 2 * pad - 86) / (lip + left), gapW ? (Wd - pad - 86 - 4 - gapW) / (lip + hw - c) : Infinity);
-  const x0 = Math.max(pad + left * k, gapW ? 4 + gapW + (hw - c) * k : 0), yb = Hd - pad;
+  const x0 = Math.max(pad + left * k, gapW ? 4 + gapW + (hw - c) * k : 0);
   svg.setAttribute('viewBox', '0 0 ' + Wd + ' ' + Hd);
-  const X = x => +(x0 + x * k).toFixed(1), Y = y => +(yb - y * k).toFixed(1);
+  const X = x => +(x0 + x * k).toFixed(1), Y = y => +(pad + y * k).toFixed(1); // drawn as it is used: lip on top, cutting edge down on the table
   let host = svg;
   const add = (tag, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in at) e.setAttribute(a, at[a]); if (txt) e.textContent = txt; host.appendChild(e); return e; };
   const poly = (cls, pts) => add('polygon', {class: cls, points: pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')});
   const dough = Math.min(o.dough, m.H);
-  const band = add('rect', {class: 'g', x: 0, y: Y(m.H), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough the cutter is pressed through
+  const band = add('rect', {class: 'g', x: 0, y: Y(m.H - dough), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough on the table, with the cutter pressed through it
   const shapes = host = add('g', {});
   poly('b', m.lipLoop || [[0, 0], [lip, 0], [lip, m.lipT], [0, m.lipT]]);
   if (o.inlip > 0) poly('b', [[-Math.min(o.inlip, left), 0], [0, 0], [0, m.lipT], [-Math.min(o.inlip, left), m.lipT]]);
@@ -965,15 +966,15 @@ function drawProfile(m, o) {
     poly('r', fh ? [[c - hw - 0.6, 0], [c + hw + 0.6, 0], [c + hw + 0.6, fh], [c + hw, fh], [c + hw, m.ridgeH], [c - hw, m.ridgeH], [c - hw, fh], [c - hw - 0.6, fh]] : [[c - hw, 0], [c + hw, 0], [c + hw, m.ridgeH], [c - hw, m.ridgeH]]);
   }
   poly('w', [[0, 0], [o.wall, 0], ...m.prof, [0, m.H]]);
-  host = svg; const top = add('line', {class: 'd', x1: 0, y1: Y(m.H), x2: Wd, y2: Y(m.H)});
+  host = svg; const top = add('line', {class: 't', x1: 0, y1: Y(m.H), x2: Wd, y2: Y(m.H)}); // the table
   const labels = host = add('g', {});
   const tipW = m.prof[m.prof.length - 1][0];
-  add('text', {x: X(Math.max(tipW, 0)) + 8, y: Y(m.H) - 4}, 'edge ' + (+tipW.toFixed(2)) + ' mm');
+  add('text', {x: X(Math.max(tipW, 0)) + 8, y: Y(m.H) + 13}, 'edge ' + (+tipW.toFixed(2)) + ' mm');
   add('text', {x: X(o.wall) + 8, y: Y(m.H - dough / 2) + 4}, 'dough ' + (+o.dough.toFixed(1)) + ' mm');
-  add('text', {x: X(o.wall) + 8, y: Math.min(Y(m.H * 0.3), Y(m.lipT) - 6)}, 'wall ' + (+o.wall.toFixed(2)) + ' mm');
+  add('text', {x: X(o.wall) + 8, y: Math.max(Y(m.H * 0.3) + 4, Y(m.lipT) + 13)}, 'wall ' + (+o.wall.toFixed(2)) + ' mm');
   if (m.hasRidges) { add('line', {class: 'd', x1: X(c), y1: Y(m.ridgeH), x2: X(c), y2: Y(m.H)});
-    add('text', {x: X(c - hw) - 5, y: Y((m.ridgeH + m.H) / 2) + 4, 'text-anchor': 'end'}, gapTxt); }
-  // centre the cutter and its labels in the frame; the dough band and the top line keep the full width and only move up or down
+    add('text', {x: X(c - hw) - 5, y: Math.min(Y((m.ridgeH + m.H) / 2) + 4, Y(m.H) - 4), 'text-anchor': 'end'}, gapTxt); }
+  // centre the cutter and its labels in the frame; the dough band and the table line keep the full width and only move up or down
   let a, b; try { a = shapes.getBBox(); b = labels.getBBox(); } catch (e) { return; }
   if (!(a.width > 0)) return;
   const bx0 = Math.min(a.x, b.x), bx1 = Math.max(a.x + a.width, b.x + b.width), by0 = Math.min(a.y, b.y), by1 = Math.max(a.y + a.height, b.y + b.height);
