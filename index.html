@@ -952,10 +952,12 @@ function drawProfile(m, o) {
   const x0 = Math.max(pad + left * k, gapW ? 4 + gapW + (hw - c) * k : 0), yb = Hd - pad;
   svg.setAttribute('viewBox', '0 0 ' + Wd + ' ' + Hd);
   const X = x => +(x0 + x * k).toFixed(1), Y = y => +(yb - y * k).toFixed(1);
-  const add = (tag, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in at) e.setAttribute(a, at[a]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
+  let host = svg;
+  const add = (tag, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in at) e.setAttribute(a, at[a]); if (txt) e.textContent = txt; host.appendChild(e); return e; };
   const poly = (cls, pts) => add('polygon', {class: cls, points: pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')});
   const dough = Math.min(o.dough, m.H);
-  add('rect', {class: 'g', x: 0, y: Y(m.H), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough the cutter is pressed through
+  const band = add('rect', {class: 'g', x: 0, y: Y(m.H), width: Wd, height: +(dough * k).toFixed(1)}); // the sheet of dough the cutter is pressed through
+  const shapes = host = add('g', {});
   poly('b', m.lipLoop || [[0, 0], [lip, 0], [lip, m.lipT], [0, m.lipT]]);
   if (o.inlip > 0) poly('b', [[-Math.min(o.inlip, left), 0], [0, 0], [0, m.lipT], [-Math.min(o.inlip, left), m.lipT]]);
   if (m.hasRidges) {
@@ -963,13 +965,21 @@ function drawProfile(m, o) {
     poly('r', fh ? [[c - hw - 0.6, 0], [c + hw + 0.6, 0], [c + hw + 0.6, fh], [c + hw, fh], [c + hw, m.ridgeH], [c - hw, m.ridgeH], [c - hw, fh], [c - hw - 0.6, fh]] : [[c - hw, 0], [c + hw, 0], [c + hw, m.ridgeH], [c - hw, m.ridgeH]]);
   }
   poly('w', [[0, 0], [o.wall, 0], ...m.prof, [0, m.H]]);
-  add('line', {class: 'd', x1: 0, y1: Y(m.H), x2: Wd, y2: Y(m.H)});
+  host = svg; const top = add('line', {class: 'd', x1: 0, y1: Y(m.H), x2: Wd, y2: Y(m.H)});
+  const labels = host = add('g', {});
   const tipW = m.prof[m.prof.length - 1][0];
   add('text', {x: X(Math.max(tipW, 0)) + 8, y: Y(m.H) - 4}, 'edge ' + (+tipW.toFixed(2)) + ' mm');
   add('text', {x: X(o.wall) + 8, y: Y(m.H - dough / 2) + 4}, 'dough ' + (+o.dough.toFixed(1)) + ' mm');
   add('text', {x: X(o.wall) + 8, y: Math.min(Y(m.H * 0.3), Y(m.lipT) - 6)}, 'wall ' + (+o.wall.toFixed(2)) + ' mm');
   if (m.hasRidges) { add('line', {class: 'd', x1: X(c), y1: Y(m.ridgeH), x2: X(c), y2: Y(m.H)});
     add('text', {x: X(c - hw) - 5, y: Y((m.ridgeH + m.H) / 2) + 4, 'text-anchor': 'end'}, gapTxt); }
+  // centre the cutter and its labels in the frame; the dough band and the top line keep the full width and only move up or down
+  let a, b; try { a = shapes.getBBox(); b = labels.getBBox(); } catch (e) { return; }
+  if (!(a.width > 0)) return;
+  const bx0 = Math.min(a.x, b.x), bx1 = Math.max(a.x + a.width, b.x + b.width), by0 = Math.min(a.y, b.y), by1 = Math.max(a.y + a.height, b.y + b.height);
+  const dx = +((Wd - bx0 - bx1) / 2).toFixed(1), dy = +((Hd - by0 - by1) / 2).toFixed(1);
+  for (const g of [shapes, labels]) g.setAttribute('transform', 'translate(' + dx + ' ' + dy + ')');
+  for (const g of [band, top]) g.setAttribute('transform', 'translate(0 ' + dy + ')');
 }
 
 /* ---------------- app ---------------- */
