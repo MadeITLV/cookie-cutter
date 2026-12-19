@@ -16,7 +16,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* layout: settings rail on the left, one large preview stage on the right; two role colours carry the meaning */
   --bg:#eceff3; --panel:#f8f9fb; --ink:#18212c; --muted:#5b6878; --line:#cfd6df;
   --cut:#0d6eb5; --imprint:#c22f68; --base:#b9c4d1; --stage:#dfe4ea; --warn:#9a5b00; --loose:#e07b00; --dough:#c58f52;
   --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
@@ -24,21 +23,16 @@
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  :root{
     --bg:#12171d; --panel:#1a2129; --ink:#e6ebf1; --muted:#96a3b3; --line:#2f3945;
     --cut:#58b0ee; --imprint:#f0709f; --base:#46525f; --stage:#0d1116; --warn:#e2a94a; --loose:#ffa733; --dough:#a97a45;
     color-scheme:dark;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#12171d; --panel:#1a2129; --ink:#e6ebf1; --muted:#96a3b3; --line:#2f3945;
-  --cut:#58b0ee; --imprint:#f0709f; --base:#46525f; --stage:#0d1116; --warn:#e2a94a; --loose:#ffa733; --dough:#a97a45;
-  color-scheme:dark;
-}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);display:flex;flex-direction:column}
-claude-header,header.bar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 h1{font:700 20px/1.1 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
 .tag{color:var(--muted);font-size:13px;flex:1;min-width:180px}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,360px) 1fr}
@@ -50,8 +44,7 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 12px;font-weight:500}
 button:hover{border-color:var(--cut)}
 button.primary{background:var(--cut);border-color:var(--cut);color:#fff;font-weight:600;padding:9px 16px}
-:root[data-theme="dark"] button.primary{color:#08131c}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.primary{color:#08131c}}
+@media (prefers-color-scheme: dark){button.primary{color:#08131c}}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--cut);outline-offset:2px}
 .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
@@ -112,12 +105,12 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
 </style>
 </head>
 <body>
-<claude-header>
+<header>
   <h1>Imprint cookie cutter maker</h1>
   <span class="tag">Your drawing in, a printable cutter with imprint lines out.</span>
-</claude-header>
+</header>
 <main>
-  <div class="rail" id="rail">
+  <div class="rail">
     <section>
       <h2>1 · Your drawing</h2>
       <div class="drop" id="drop">
@@ -126,7 +119,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
           <button id="pick" type="button">Open SVG or PNG…</button>
           <button id="sample" type="button">Load example</button>
         </div>
-        <p class="hint">Or drop a file anywhere on this page. Nothing is uploaded, the file stays in your browser.</p>
+        <p class="hint">Or drop a file anywhere on this page. Nothing is uploaded.</p>
         <input id="file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg" hidden>
       </div>
       <div class="rule">
@@ -137,7 +130,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
     <section>
       <h2>2 · Parts found</h2>
       <div class="parts" id="parts"></div>
-      <p class="hint" id="partshint">Wrong guess? Change a part's job here.</p>
+      <p class="hint">Wrong guess? Change a part's job here.</p>
     </section>
     <section>
       <h2>3 · Dough and size</h2>
@@ -272,7 +265,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
 
 <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 "use strict";
@@ -645,7 +638,7 @@ function build(items, o) {
   if (shell) tris = tris.concat(shell);
   if (!shell && prof.length > 1) warn.push('This outline has very narrow gaps, so the sharpened edge is built in fine steps instead of one smooth slope.');
   const ob = bounds(outline), fb = bounds(base);
-  return {tris: new Float32Array(tris), warn, outline, ridges, base, support, supInfo, wallRing, smoothEdge: !!shell, lipLoop, prof, lipT, supT, footH: o.foot && ridges.length && ridgeH - 6 > baseT + 1 ? ridgeH - 6 : 0,
+  return {tris: new Float32Array(tris), warn, outline, ridges, base, support, supInfo, wallRing, lipLoop, prof, lipT, supT, footH: o.foot && ridges.length && ridgeH - 6 > baseT + 1 ? ridgeH - 6 : 0,
     cookie: [ob.x1 - ob.x0, ob.y1 - ob.y0], foot: [fb.x1 - fb.x0, fb.y1 - fb.y0], fb, ridgeH, H, hasRidges: ridges.length > 0, autoSegs, loose, fx, size: o.size, supw: o.supw, back: o.back};
 }
 /* drop repeated and in-line points from a loop */
@@ -667,8 +660,8 @@ function skin(outline, loop) {
     const rings = new Map([[0, c]]);
     for (const d of ds) { const r = offset([c], d * dir); if (r.length !== 1) return null; const q = tidy(r[0]); if (q.length < 3) return null; if (area2(q) < 0) q.reverse(); rings.set(d, q); }
     const t = [];
-    const tri = (a, b, c2, up, keepFlat) => { const cr = (b[0] - a[0]) * (c2[1] - a[1]) - (b[1] - a[1]) * (c2[0] - a[0]);
-      if (cr === 0 && !keepFlat) return; if ((cr > 0) === up || cr === 0) t.push(...a, ...b, ...c2); else t.push(...a, ...c2, ...b); };
+    const tri = (a, b, c2, up) => { const cr = (b[0] - a[0]) * (c2[1] - a[1]) - (b[1] - a[1]) * (c2[0] - a[0]);
+      if (cr === 0) return; if ((cr > 0) === up) t.push(...a, ...b, ...c2); else t.push(...a, ...c2, ...b); };
     for (let k = 0; k < Q.length; k++) { const [da, za] = Q[k], [db, zb] = Q[(k + 1) % Q.length], A = rings.get(da), B = rings.get(db);
       if (da === db) { // straight face: it looks outwards on the way up and inwards on the way down
         const z0 = Math.min(za, zb), z1 = Math.max(za, zb), flip = dir * (zb - za) < 0;
@@ -679,7 +672,7 @@ function skin(outline, loop) {
         const big = (da > db) === (dir > 0) ? A : B, small = big === A ? B : A, flat = [];
         for (const p of big) flat.push(p.X, p.Y); for (const p of small) flat.push(p.X, p.Y);
         const idx = earcut(flat, [big.length]), V = i => [flat[i * 2] / S, flat[i * 2 + 1] / S, za];
-        for (let i = 0; i < idx.length; i += 3) tri(V(idx[i]), V(idx[i + 1]), V(idx[i + 2]), db < da, false);
+        for (let i = 0; i < idx.length; i += 3) tri(V(idx[i]), V(idx[i + 1]), V(idx[i + 2]), db < da);
       } else { // sloped face: zip the two loops together, always taking the shorter step
         const nA = A.length, nB = B.length; let j0 = 0, bd = Infinity;
         for (let j = 0; j < nB; j++) { const d = (B[j].X - A[0].X) ** 2 + (B[j].Y - A[0].Y) ** 2; if (d < bd) { bd = d; j0 = j; } }
@@ -828,7 +821,7 @@ function init3d() {
   const draw = () => renderer.render(scene, cam); controls.addEventListener('change', draw);
   const size = () => { const w = el.clientWidth || 2, h = el.clientHeight || 2; renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); };
   new ResizeObserver(size).observe(el);
-  T = {mesh, cam, controls, draw, size, framed: 0};
+  T = {mesh, cam, controls, size, framed: 0};
 }
 function show3d(m) {
   init3d(); if (!T) return;
@@ -846,7 +839,7 @@ function drawPlan(m) {
   if (!m) return;
   const pad = 28, fw = m.fb.x1 - m.fb.x0, fh = m.fb.y1 - m.fb.y0, k = Math.min((w - 2 * pad) / fw, (h - 2 * pad) / fh), flip = $('mirror').checked ? -1 : 1;
   const mx = (m.fb.x0 + m.fb.x1) / 2, my = (m.fb.y0 + m.fb.y1) / 2;
-  const fillP = (paths, col, a = 1) => { g.beginPath(); for (const p of paths) { p.forEach((q, i) => { const X = w / 2 + (q.X / S - mx) * k * flip * (flip < 0 ? 1 : 1), Y = h / 2 - (q.Y / S - my) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); } g.globalAlpha = a; g.fillStyle = col; g.fill('evenodd'); g.globalAlpha = 1; };
+  const fillP = (paths, col, a = 1) => { g.beginPath(); for (const p of paths) { p.forEach((q, i) => { const X = w / 2 + (q.X / S - mx) * k * flip, Y = h / 2 - (q.Y / S - my) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); } g.globalAlpha = a; g.fillStyle = col; g.fill('evenodd'); g.globalAlpha = 1; };
   fillP(m.outline, css('--panel'));
   fillP(m.base, css('--base'), 0.55);
   if (m.support.length) fillP(m.support, css('--base'), 0.8);
@@ -888,7 +881,7 @@ function drawProfile(m, o) {
 }
 
 /* ---------------- app ---------------- */
-let state = {items: [], name: 'flex-imprint', model: null, custom: [], drawing: false, plan: false}, dl = null, timer = 0;
+let state = {items: [], name: 'flex-imprint', model: null, custom: [], drawing: false, plan: false}, timer = 0;
 const num = (id, def, lo, hi) => { const v = parseFloat($(id).value); return Math.min(hi, Math.max(lo, isFinite(v) ? v : def)); };
 const opts = () => ({size: num('size', 150, 5, 500), height: num('height', 25, 5, 60), dough: num('dough', 6, 0.5, 30), depth: num('depth', 3.5, 0.5, 30), ridge: num('ridge', 1, 0.2, 10), foot: $('foot').checked,
   back: $('back').value, supw: num('supw', 2, 0.8, 8), span: num('span', 18, 6, 200), pitch: num('pitch', 12, 4, 100), hole: num('hole', 5, 2, 30), supt: num('supt', 2.4, 0.6, 10), diag: $('diag').checked,
@@ -1009,12 +1002,10 @@ $('adoptbtn').onclick = () => { const m = state.model; if (!m || !m.autoSegs.len
     ownChanged(); }); }
 new ResizeObserver(() => drawPlan(state.model)).observe($('stage'));
 
-if (window.claude && claude.use) claude.use('downloads').then(d => { dl = d; }).catch(() => {});
-$('dl').onclick = async () => {
+$('dl').onclick = () => {
   if (!state.model) return;
-  const blob = stlBlob(state.model.tris), filename = state.name + '-cutter.stl';
-  if (dl) { try { await dl.save({filename, data: blob}); } catch (e) { if (e && e.code !== 'declined') say(['The file could not be saved here (' + ((e && e.code) || 'unavailable') + '). Open this page in a desktop browser and try again.'], true); } return; }
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { say(['Saving is not available in this view.'], true); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(stlBlob(state.model.tris)); a.download = state.name + '-cutter.stl';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 loadSample();
 </script>
