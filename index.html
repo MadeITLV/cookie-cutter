@@ -113,6 +113,16 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:v
 .pair{display:contents}
 .pair[hidden],.check[hidden]{display:none}
 select.full{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.diff{border:1px solid var(--line);border-left:3px solid var(--loose);border-radius:7px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.diff[hidden]{display:none}
+.diffhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.diff ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.diff li{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;line-height:1.3}
+.diff li span{min-width:0}
+.diff .v{display:block;font:12px var(--mono);color:var(--muted)}
+.diff button{padding:2px 8px;font-size:12px;flex:none}
+.num input.chg,select.full.chg{border-color:var(--loose);box-shadow:0 0 0 1px var(--loose)}
+.check.chg input{outline:2px solid var(--loose);outline-offset:1px}
 .tabs{display:flex;gap:6px;padding:10px 16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs .sp{flex:1}
@@ -175,6 +185,10 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
         <option value="custom">My own settings</option>
       </select>
       <p class="hint" id="presethint"></p>
+      <div class="diff" id="diff" hidden>
+        <div class="diffhead"><span id="difftitle"></span><button id="diffreset" type="button">Reset all</button></div>
+        <ul id="difflist"></ul>
+      </div>
       <div class="grid">
         <label for="dough">Dough thickness<small>How thick you roll it</small></label><div class="num"><input id="dough" type="number" min="1" max="20" step="0.5" value="6"><span>mm</span></div>
         <label for="size">Longest side of the cookie</label><div class="num"><input id="size" type="number" min="20" max="300" step="1" value="150"><span>mm</span></div>
@@ -346,6 +360,8 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       <p>Change its job under “Parts found”. Each part can be the cutting edge, an imprint ridge, a raised imprint area, or ignored. The cutting edge has to be a closed shape.</p>
       <h3>Why is the 3D model a mirror image of my drawing?</h3>
       <p>A cutter presses into the dough face down, so the model is mirrored to make the cookie read like the drawing. You can turn this off under “Lip and extras”.</p>
+      <h3>Are my settings remembered?</h3>
+      <p>Yes. Your settings are saved in this browser, on your device only, and come back the next time you open the page. Every setting you changed is highlighted and listed under the preset with its old and new value. “Reset” puts one setting back and “Reset all” puts all of them back.</p>
       <h3>Have the presets been tested?</h3>
       <p>The thin gingerbread preset has been printed in PETG and tested on real dough, and it works well. The regular preset uses numbers from baking and printing guides, so treat it as a starting point. “Where the preset numbers come from” in the settings lists the sources.</p>
     </section>
@@ -1073,6 +1089,51 @@ for (const id of ['back', 'edge', 'lipedge']) { $(id).addEventListener('input', 
 for (const ev of ['input', 'change']) $('preset').addEventListener(ev, () => { applyPreset($('preset').value); later(); });
 for (const id in PRESETS.regular) $(id).addEventListener('input', e => { if (e.isTrusted) applyPreset('custom'); }); // a hand-changed number leaves the preset
 applyPreset('regular'); syncUI();
+
+/* ---------------- saved settings, and what was changed from the preset ---------------- */
+const FIELDS = ['dough', 'size', 'height', 'depth', 'ridge', 'foot', 'back', 'supw', 'span', 'pitch', 'hole', 'supt', 'diag', 'edge', 'wall', 'tip', 'edgeh', 'lipw', 'lipt', 'inlip', 'lipedge', 'lipsoft', 'mirror', 'holes'];
+const STORE = 'cookie-cutter-settings-v1', PNAMES = {regular: 'the regular preset', thin: 'the thin preset'};
+const getv = id => { const e = $(id); return e.type === 'checkbox' ? e.checked : e.value; };
+const setv = (id, v) => { const e = $(id); if (e.type === 'checkbox') e.checked = !!v; else e.value = v; };
+const same = (id, a, b) => $(id).type === 'number' ? parseFloat(a) === parseFloat(b) : a === b;
+const DEFAULTS = {}; // what the page starts with, before any preset
+for (const id of FIELDS) { const e = $(id); DEFAULTS[id] = e.type === 'checkbox' ? e.defaultChecked : e.tagName === 'SELECT' ? ([...e.options].find(o => o.defaultSelected) || e.options[0]).value : e.defaultValue; }
+let base = 'regular'; // the preset the changes are measured against
+const baseline = () => { const b = Object.assign({}, DEFAULTS), p = PRESETS[base]; for (const id in p) b[id] = String(p[id]); return b; };
+function fieldName(id) { if (id === 'back') return 'What holds the ridges'; if (id === 'edge') return 'Cutting edge';
+  const l = document.querySelector('label[for="' + id + '"]'), n = l && (l.classList.contains('check') ? l.querySelector('span') : l); return n && n.firstChild ? n.firstChild.textContent.trim() : id; }
+function showValue(id, v) { const e = $(id); if (e.type === 'checkbox') return v ? 'on' : 'off';
+  if (e.tagName === 'SELECT') { const o = [...e.options].find(o => o.value === v); return o ? o.textContent.split(/[:,]/)[0] : v; }
+  return isFinite(parseFloat(v)) ? String(parseFloat(v)) : 'empty'; }
+function saveSettings() { const vals = {}; for (const id of FIELDS) vals[id] = getv(id);
+  try { localStorage.setItem(STORE, JSON.stringify({v: 1, base, preset: $('preset').value, vals})); } catch (e) { /* storage is off or full: the page still works, it just forgets */ } }
+function loadSettings() { let d; try { d = JSON.parse(localStorage.getItem(STORE)); } catch (e) { return; }
+  if (!d || d.v !== 1 || !d.vals) return;
+  if (PRESETS[d.base]) base = d.base;
+  for (const id of FIELDS) { const v = d.vals[id], e = $(id); if (v === undefined) continue;
+    if (e.type === 'checkbox') { if (typeof v === 'boolean') e.checked = v; }
+    else if (e.tagName === 'SELECT') { if ([...e.options].some(o => o.value === v)) e.value = v; }
+    else if (typeof v === 'string' && (v === '' || isFinite(parseFloat(v)))) e.value = v; }
+  const ps = PRESETS[d.preset] || d.preset === 'custom' ? d.preset : base; $('preset').value = ps; $('presethint').textContent = PHINTS[ps] || ''; }
+function showChanges() { const b = baseline(), list = $('difflist'); list.textContent = ''; let n = 0;
+  for (const id of FIELDS) { const e = $(id), v = getv(id), off = !!e.closest('[hidden]'), changed = !same(id, v, b[id]);
+    (e.type === 'checkbox' ? e.closest('label') || e : e).classList.toggle('chg', changed && !off);
+    e.title = changed && !off ? 'Preset: ' + showValue(id, b[id]) + (e.type === 'number' ? ' mm' : '') : '';
+    if (!changed || off) continue; n++;
+    const li = document.createElement('li'), t = document.createElement('span'), val = document.createElement('span'), btn = document.createElement('button'), unit = e.type === 'number' ? ' mm' : '';
+    t.textContent = fieldName(id); val.className = 'v'; val.textContent = showValue(id, b[id]) + ' → ' + showValue(id, v) + unit; t.appendChild(val);
+    btn.type = 'button'; btn.textContent = 'Reset'; btn.setAttribute('aria-label', 'Reset ' + fieldName(id) + ' to ' + showValue(id, b[id]) + unit);
+    btn.onclick = () => { setv(id, b[id]); settingsChanged(true); };
+    li.appendChild(t); li.appendChild(btn); list.appendChild(li); }
+  $('diff').hidden = !n; $('difftitle').textContent = n + (n === 1 ? ' change from ' : ' changes from ') + PNAMES[base]; }
+function settingsChanged(reset) { syncUI();
+  if (reset) { const p = PRESETS[base]; let back = true; for (const id in p) if (!same(id, getv(id), String(p[id]))) back = false; // every preset number is back, so the preset is too
+    if (back) { $('preset').value = base; $('presethint').textContent = PHINTS[base]; } later(); }
+  showChanges(); saveSettings(); }
+$('diffreset').onclick = () => { const b = baseline(); for (const id of FIELDS) setv(id, b[id]); settingsChanged(true); };
+for (const id of FIELDS) for (const ev of ['input', 'change']) $(id).addEventListener(ev, () => settingsChanged());
+for (const ev of ['input', 'change']) $('preset').addEventListener(ev, () => { if (PRESETS[$('preset').value]) base = $('preset').value; settingsChanged(); });
+loadSettings(); syncUI(); showChanges();
 function tab(plan) {
   $('tabplan').setAttribute('aria-selected', plan); $('tab3d').setAttribute('aria-selected', !plan);
   state.plan = plan; $('plan').hidden = !plan; $('three').style.visibility = plan ? 'hidden' : 'visible';
@@ -1090,7 +1151,7 @@ $('undobtn').onclick = () => { state.custom.pop(); ownChanged(); };
 $('clearbtn').onclick = () => { state.custom = []; ownChanged(); };
 $('adoptbtn').onclick = () => { const m = state.model; if (!m || !m.autoSegs.length) return;
   for (const q of m.autoSegs) state.custom.push({ax: q[0] * m.fx / m.size, ay: q[1] / m.size, bx: q[2] * m.fx / m.size, by: q[3] / m.size});
-  $('back').value = 'custom'; syncUI(); ownChanged(); };
+  $('back').value = 'custom'; settingsChanged(); ownChanged(); };
 { const cv = $('plan'), at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { if (!state.drawing || !state.model || !planT || e.button) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = at(e); drag = {x0: x, y0: y, x1: x, y1: y}; });
   cv.addEventListener('pointermove', e => { if (!drag) return; [drag.x1, drag.y1] = at(e); drawPlan(state.model); });
