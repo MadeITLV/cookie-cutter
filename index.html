@@ -27,6 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Imprint cookie cutter maker", "url": "https://cookie-cutter.ronny.lv/", "description": "Turn your own SVG or PNG drawing into a 3D-printable cookie cutter STL with imprint lines. Runs in your browser, nothing is uploaded.", "applicationCategory": "DesignApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "image": "https://cookie-cutter.ronny.lv/social.png", "screenshot": "https://cookie-cutter.ronny.lv/docs/screenshot-3d.png", "inLanguage": "en"}</script>
+<script>try{if(localStorage.getItem('cookie-cutter-mode-v1')==='advanced')document.documentElement.classList.add('advanced')}catch(e){}</script>
 <style>
 :root{
   --bg:#eceff3; --panel:#f8f9fb; --ink:#18212c; --muted:#5b6878; --line:#cfd6df;
@@ -53,6 +54,17 @@ h1{font:700 20px/1.1 var(--display);margin:0;letter-spacing:-.01em;text-wrap:bal
 .gh{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;text-decoration:none}
 .gh:hover{color:var(--ink);text-decoration:underline}
 .gh svg{width:16px;height:16px;fill:currentColor}
+/* simple view by default; the Advanced switch in the header shows everything else */
+html:not(.advanced) .adv-only,html.advanced .simple-only{display:none}
+html:not(.advanced) .num input.chg{border-color:var(--line);box-shadow:none}
+.mode{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;cursor:pointer;user-select:none;position:relative}
+.mode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mode .knob{width:32px;height:18px;border-radius:9px;background:var(--base);position:relative;flex:none;transition:background .15s}
+.mode .knob::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--panel);transition:transform .15s}
+.mode input:checked + .knob{background:var(--cut)}
+.mode input:checked + .knob::after{transform:translateX(14px)}
+.mode input:focus-visible + .knob{outline:2px solid var(--cut);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.mode .knob,.mode .knob::after{transition:none}}
 .about{border-top:1px solid var(--line);background:var(--panel);padding:40px 16px 64px}
 .about-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
 .about section{gap:0}
@@ -154,13 +166,40 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
 <header>
   <h1>Imprint cookie cutter maker</h1>
   <span class="tag">Your drawing in, a printable cutter with imprint lines out.</span>
+  <label class="mode" for="adv"><input id="adv" type="checkbox" role="switch"><span class="knob" aria-hidden="true"></span>Advanced</label>
   <a class="gh" href="#help">Help</a>
   <a class="gh" href="https://github.com/MadeITLV/cookie-cutter" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
 </header>
 <main>
   <div class="rail">
     <section>
-      <h2>1 · Your drawing</h2>
+      <h2>1 · Dough and size</h2>
+      <select id="preset" class="full" aria-label="Preset for the kind of gingerbread">
+        <option value="regular">Regular gingerbread, about 6 mm dough</option>
+        <option value="thin">Thin gingerbread, about 3 mm dough</option>
+        <option value="custom">My own settings</option>
+      </select>
+      <p class="hint" id="presethint"></p>
+      <div class="diff simple-only" id="sdiff" hidden>
+        <div class="diffhead"><span id="sdifftitle"></span><button id="sdiffreset" type="button">Reset</button></div>
+      </div>
+      <div class="diff adv-only" id="diff" hidden>
+        <div class="diffhead"><span id="difftitle"></span><button id="diffreset" type="button">Reset all</button></div>
+        <ul id="difflist"></ul>
+      </div>
+      <div class="saverow adv-only">
+        <input id="savename" type="text" maxlength="40" placeholder="Name to save these settings under" aria-label="Name to save these settings under" autocomplete="off">
+        <button id="savebtn" type="button" disabled>Save</button>
+        <button id="delbtn" type="button" hidden>Delete</button>
+      </div>
+      <div class="grid">
+        <div class="pair adv-only"><label for="dough">Dough thickness<small>How thick you roll it</small></label><div class="num"><input id="dough" type="number" min="1" max="20" step="0.5" value="6"><span>mm</span></div></div>
+        <label for="size">Longest side of the cookie</label><div class="num"><input id="size" type="number" min="20" max="300" step="1" value="150"><span>mm</span></div>
+        <div class="pair adv-only"><label for="height">Cutter height<small>Store-bought cutters are about 25 mm</small></label><div class="num"><input id="height" type="number" min="6" max="40" step="0.5" value="25"><span>mm</span></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>2 · Your drawing</h2>
       <div class="drop" id="drop">
         <div class="fname" id="fname">Example: flex imprint</div>
         <div class="row">
@@ -170,40 +209,17 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
         <p class="hint">Or drop a file anywhere on this page. Nothing is uploaded.</p>
         <input id="file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg" hidden>
       </div>
-      <div class="rule">
+      <div class="rule adv-only">
         <span class="sw c"></span><span><b>Cutting edge</b>: the biggest closed shape in the file.</span>
         <span class="sw i"></span><span><b>Imprint</b>: everything else. Stroked lines become ridges, filled shapes become raised areas.</span>
       </div>
     </section>
-    <section>
-      <h2>2 · Parts found</h2>
+    <section class="adv-only">
+      <h2>3 · Parts found</h2>
       <div class="parts" id="parts"></div>
       <p class="hint">Wrong guess? Change a part's job here.</p>
     </section>
-    <section>
-      <h2>3 · Dough and size</h2>
-      <select id="preset" class="full" aria-label="Preset for the kind of gingerbread">
-        <option value="regular">Regular gingerbread, about 6 mm dough</option>
-        <option value="thin">Thin gingerbread, about 3 mm dough</option>
-        <option value="custom">My own settings</option>
-      </select>
-      <p class="hint" id="presethint"></p>
-      <div class="diff" id="diff" hidden>
-        <div class="diffhead"><span id="difftitle"></span><button id="diffreset" type="button">Reset all</button></div>
-        <ul id="difflist"></ul>
-      </div>
-      <div class="saverow">
-        <input id="savename" type="text" maxlength="40" placeholder="Name to save these settings under" aria-label="Name to save these settings under" autocomplete="off">
-        <button id="savebtn" type="button" disabled>Save</button>
-        <button id="delbtn" type="button" hidden>Delete</button>
-      </div>
-      <div class="grid">
-        <label for="dough">Dough thickness<small>How thick you roll it</small></label><div class="num"><input id="dough" type="number" min="1" max="20" step="0.5" value="6"><span>mm</span></div>
-        <label for="size">Longest side of the cookie</label><div class="num"><input id="size" type="number" min="20" max="300" step="1" value="150"><span>mm</span></div>
-        <label for="height">Cutter height<small>Store-bought cutters are about 25 mm</small></label><div class="num"><input id="height" type="number" min="6" max="40" step="0.5" value="25"><span>mm</span></div>
-      </div>
-    </section>
-    <section>
+    <section class="adv-only">
       <h2>4 · Imprint</h2>
       <div class="grid">
         <label for="depth">Stops below the cutting edge<small id="depthnote">Bigger number, shallower print in the dough</small></label><div class="num"><input id="depth" type="number" min="0.5" max="12" step="0.1" value="3.5"><span>mm</span></div>
@@ -211,7 +227,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       </div>
       <label class="check" for="foot"><input id="foot" type="checkbox" checked><span>Thicken the ridge bases<small>Ridges stay slim for the top 6 mm and get 1.2 mm wider below, so they hold on better</small></span></label>
     </section>
-    <section>
+    <section class="adv-only">
       <h2>5 · What holds the ridges</h2>
       <select id="back" class="full" aria-label="What holds the ridges in place">
         <option value="struts">Smart struts, open back</option>
@@ -240,7 +256,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
         <button id="adoptbtn" type="button" data-for="struts">Edit the smart struts by hand</button>
       </div>
     </section>
-    <section>
+    <section class="adv-only">
       <h2>6 · Cutting edge</h2>
       <select id="edge" class="full" aria-label="Shape of the cutting edge">
         <option value="bevel">Bevel: the wall slopes to a fine edge</option>
@@ -256,7 +272,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
         <div class="pair" data-edge="bevel blade"><label for="edgeh" id="edgehl">Bevel height</label><div class="num"><input id="edgeh" type="number" min="0.5" max="12" step="0.5" value="3"><span>mm</span></div></div>
       </div>
     </section>
-    <section>
+    <section class="adv-only">
       <h2>7 · Lip and extras</h2>
       <div class="grid">
         <label for="lipw">Lip width</label><div class="num"><input id="lipw" type="number" min="0" max="15" step="0.5" value="4"><span>mm</span></div>
@@ -276,7 +292,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       <label class="check" for="mirror"><input id="mirror" type="checkbox" checked><span>Mirror the model so the cookie reads like the drawing</span></label>
       <label class="check" for="holes"><input id="holes" type="checkbox"><span>Cut out holes inside the outline too</span></label>
     </section>
-    <details>
+    <details class="adv-only">
       <summary>Where the preset numbers come from</summary>
       <ol>
         <li><b>Dough:</b> thin is the 3 mm that recipes for Swedish-style ginger thins roll to. Regular is 6 mm, a quarter inch, the usual advice for decorated cut-out cookies.</li>
@@ -310,10 +326,10 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
     </div>
     <div class="foot">
       <div class="stat">Cookie<b id="s_cookie">–</b></div>
-      <div class="stat">Cutter footprint<b id="s_foot">–</b></div>
-      <div class="stat">Imprint ridge height<b id="s_ridge">–</b></div>
-      <div class="stat">Ridge support<b id="s_sup">–</b></div>
-      <div class="stat">STL<b id="s_stl">–</b></div>
+      <div class="stat adv-only">Cutter footprint<b id="s_foot">–</b></div>
+      <div class="stat adv-only">Imprint ridge height<b id="s_ridge">–</b></div>
+      <div class="stat adv-only">Ridge support<b id="s_sup">–</b></div>
+      <div class="stat adv-only">STL<b id="s_stl">–</b></div>
       <div class="msgs" id="msgs" role="status"></div>
     </div>
   </div>
@@ -329,12 +345,12 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
     <section>
       <h2>How to make a cutter</h2>
       <ol>
-        <li><b>Open your drawing.</b> Click “Open SVG or PNG…” or drop a file anywhere on the page. SVG, PNG, JPG and WebP files work. “Load example” shows what a finished design looks like.</li>
-        <li><b>Check the parts.</b> The biggest closed shape becomes the cutting edge and everything else becomes imprint. If the tool guessed wrong, change a part's job under “Parts found”.</li>
         <li><b>Pick the dough and the size.</b> Choose the preset for regular or thin gingerbread, then set the longest side of the cookie in millimetres.</li>
+        <li><b>Open your drawing.</b> Click “Open SVG or PNG…” or drop a file anywhere on the page. SVG, PNG, JPG and WebP files work. “Load example” shows what a finished design looks like. The biggest closed shape becomes the cutting edge and everything else becomes imprint.</li>
         <li><b>Look it over.</b> The 3D model shows the cutter as it will print. The cookie plan shows the cut line, the imprint and the supports behind it.</li>
         <li><b>Download the STL and print it.</b> Print with the lip on the bed and the cutting edge pointing up. No supports are needed.</li>
       </ol>
+      <p>That is the whole simple view. Turn on “Advanced” at the top of the page when you want to change a part's job, the imprint, the supports, the cutting edge or the lip.</p>
     </section>
     <section>
       <h2>Preparing a drawing</h2>
@@ -346,8 +362,11 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       </ul>
     </section>
     <section>
-      <h2>What the settings do</h2>
+      <h2>What the advanced settings do</h2>
+      <p>The “Advanced” switch at the top of the page shows these. The simple view keeps whatever you set here.</p>
       <dl>
+        <dt>Parts found</dt>
+        <dd>Every shape in your drawing and the job it got: cutting edge, imprint ridge, raised imprint area, or ignored. Change a job here when the tool guessed wrong.</dd>
         <dt>Dough and size</dt>
         <dd>How thick you roll the dough, how long the cookie is and how tall the cutter is. The presets fill in starting numbers for 6 mm and 3 mm dough.</dd>
         <dt>Imprint</dt>
@@ -365,15 +384,15 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       <h3>Is my drawing uploaded anywhere?</h3>
       <p>No. The file is read and turned into a model inside your browser.</p>
       <h3>The wrong shape became the cutting edge. What now?</h3>
-      <p>Change its job under “Parts found”. Each part can be the cutting edge, an imprint ridge, a raised imprint area, or ignored. The cutting edge has to be a closed shape.</p>
+      <p>Turn on “Advanced” and change its job under “Parts found”. Each part can be the cutting edge, an imprint ridge, a raised imprint area, or ignored. The cutting edge has to be a closed shape.</p>
       <h3>Why is the 3D model a mirror image of my drawing?</h3>
-      <p>A cutter presses into the dough face down, so the model is mirrored to make the cookie read like the drawing. You can turn this off under “Lip and extras”.</p>
+      <p>A cutter presses into the dough face down, so the model is mirrored to make the cookie read like the drawing. You can turn this off under “Lip and extras” in the advanced view.</p>
       <h3>Are my settings remembered?</h3>
-      <p>Yes. Your settings are saved in this browser, on your device only, and come back the next time you open the page. Every setting you changed is highlighted and listed under the preset with its old and new value. “Reset” puts one setting back and “Reset all” puts all of them back.</p>
+      <p>Yes. Your settings are saved in this browser, on your device only, and come back the next time you open the page. In the advanced view, every setting you changed is highlighted and listed under the preset with its old and new value. “Reset” puts one setting back and “Reset all” puts all of them back. The simple view tells you how many advanced settings are changed and can reset them too.</p>
       <h3>Can I keep more than one set of settings?</h3>
-      <p>Yes. Type a name under the preset and press “Save”. The saved set then appears in the preset list next to the built-in presets, and changes are shown against it. Pick it, change something and press “Update” to overwrite it, or “Delete” to remove it.</p>
+      <p>Yes. In the advanced view, type a name under the preset and press “Save”. The saved set then appears in the preset list next to the built-in presets, in the simple view too, and changes are shown against it. Pick it, change something and press “Update” to overwrite it, or “Delete” to remove it.</p>
       <h3>Have the presets been tested?</h3>
-      <p>The thin gingerbread preset has been printed in PETG and tested on real dough, and it works well. The regular preset uses numbers from baking and printing guides, so treat it as a starting point. “Where the preset numbers come from” in the settings lists the sources.</p>
+      <p>The thin gingerbread preset has been printed in PETG and tested on real dough, and it works well. The regular preset uses numbers from baking and printing guides, so treat it as a starting point. “Where the preset numbers come from” in the advanced settings lists the sources.</p>
     </section>
   </div>
 </article>
@@ -1114,6 +1133,8 @@ const cleanVals = vals => { const out = {}; if (!vals || typeof vals !== 'object
   return out; };
 const DEFAULTS = {}; // what the page starts with, before any preset
 for (const id of FIELDS) { const e = $(id); DEFAULTS[id] = e.type === 'checkbox' ? e.defaultChecked : e.tagName === 'SELECT' ? ([...e.options].find(o => o.defaultSelected) || e.options[0]).value : e.defaultValue; }
+const SIMPLE = ['size']; // the settings the simple view shows
+const advanced = () => document.documentElement.classList.contains('advanced');
 let base = 'regular'; // what the changes are measured against: a preset, or 'saved:' plus the name of a saved set
 let saved = [];       // the named sets: [{name, vals}]
 const savedOf = b => typeof b === 'string' && b.startsWith('saved:') ? saved.find(s => s.name === b.slice(6)) : null;
@@ -1143,11 +1164,11 @@ function loadSettings() { let d, sv;
   const vals = cleanVals(d.vals); for (const id in vals) setv(id, vals[id]);
   const ps = PRESETS[d.preset] || savedOf(d.preset) || d.preset === 'custom' ? d.preset : base; $('preset').value = ps; $('presethint').textContent = baseHint(ps);
   if (savedOf(base)) $('savename').value = savedOf(base).name; }
-function showChanges() { const b = baseline(), list = $('difflist'); list.textContent = ''; let n = 0;
+function showChanges() { const b = baseline(), list = $('difflist'); list.textContent = ''; let n = 0, tucked = 0;
   for (const id of FIELDS) { const e = $(id), v = getv(id), off = !!e.closest('[hidden]'), changed = !same(id, v, b[id]);
     (e.type === 'checkbox' ? e.closest('label') || e : e).classList.toggle('chg', changed && !off);
     e.title = changed && !off ? 'Was: ' + showValue(id, b[id]) + (e.type === 'number' ? ' mm' : '') : '';
-    if (!changed || off) continue; n++;
+    if (!changed || off) continue; n++; if (!SIMPLE.includes(id)) tucked++;
     const li = document.createElement('li'), t = document.createElement('span'), val = document.createElement('span'), btn = document.createElement('button'), unit = e.type === 'number' ? ' mm' : '';
     t.textContent = fieldName(id); val.className = 'v'; val.textContent = showValue(id, b[id]) + ' → ' + showValue(id, v) + unit; t.appendChild(val);
     btn.type = 'button'; btn.textContent = 'Reset'; btn.setAttribute('aria-label', 'Reset ' + fieldName(id) + ' to ' + showValue(id, b[id]) + unit);
@@ -1155,12 +1176,16 @@ function showChanges() { const b = baseline(), list = $('difflist'); list.textCo
     li.appendChild(t); li.appendChild(btn); list.appendChild(li); }
   $('diff').hidden = !n; $('difftitle').textContent = n + (n === 1 ? ' change from ' : ' changes from ') + baseName();
   const name = $('savename').value.trim(), have = saved.some(s => s.name === name);
-  $('savebtn').disabled = !name; $('savebtn').textContent = have ? 'Update' : 'Save'; $('delbtn').hidden = !have; }
+  $('savebtn').disabled = !name; $('savebtn').textContent = have ? 'Update' : 'Save'; $('delbtn').hidden = !have;
+  // the simple view only says that settings it does not show are changed, and offers to put them back
+  $('sdiff').hidden = !tucked; $('sdifftitle').textContent = tucked + (tucked === 1 ? ' advanced setting is' : ' advanced settings are') + ' changed from ' + baseName();
+  $('preset').querySelector('option[value="custom"]').disabled = !advanced() && $('preset').value !== 'custom'; }
 function settingsChanged(reset) { syncUI();
   if (reset) { const b = baseline(), ids = savedOf(base) ? FIELDS : Object.keys(PRESETS[base]); // when nothing of the preset or saved set is changed any more, the list shows it again
     if (ids.every(id => $(id).closest('[hidden]') || same(id, getv(id), b[id]))) { $('preset').value = base; $('presethint').textContent = baseHint(base); } later(); }
   showChanges(); saveSettings(); }
 $('diffreset').onclick = () => { const b = baseline(); for (const id of FIELDS) setv(id, b[id]); settingsChanged(true); };
+$('sdiffreset').onclick = () => { const b = baseline(); for (const id of FIELDS) if (!SIMPLE.includes(id)) setv(id, b[id]); settingsChanged(true); };
 for (const id of FIELDS) for (const ev of ['input', 'change']) $(id).addEventListener(ev, () => settingsChanged());
 for (const ev of ['input', 'change']) $('preset').addEventListener(ev, () => { const v = $('preset').value, sv = savedOf(v);
   if (sv) { base = v; const b = baseline(); for (const id of FIELDS) setv(id, b[id]); $('presethint').textContent = baseHint(v); $('savename').value = sv.name; later(); }
@@ -1208,6 +1233,17 @@ $('adoptbtn').onclick = () => { const m = state.model; if (!m || !m.autoSegs.len
     } else { const a = N(d.x0, d.y0), b = N(d.x1, d.y1); state.custom.push({ax: a[0], ay: a[1], bx: b[0], by: b[1]}); }
     ownChanged(); }); }
 new ResizeObserver(() => drawPlan(state.model)).observe($('stage'));
+
+/* simple and advanced view: the choice is kept in this browser, next to the settings */
+function setMode(adv, keep) {
+  document.documentElement.classList.toggle('advanced', adv); $('adv').checked = adv;
+  if (keep) { try { localStorage.setItem('cookie-cutter-mode-v1', adv ? 'advanced' : 'simple'); } catch (e) { /* storage is off: the choice lasts until the page is closed */ } }
+  if (!adv && state.drawing) $('drawbtn').click(); // drawing struts belongs to the advanced view
+  showChanges();
+  if (adv) drawProfile(state.model, opts()); // the cross-section could not be measured while it was hidden
+}
+$('adv').onchange = () => setMode($('adv').checked, true);
+setMode(advanced());
 
 $('dl').onclick = () => {
   if (!state.model) return;

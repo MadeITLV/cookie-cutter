@@ -10,9 +10,11 @@ Turn your own SVG or PNG drawing into a 3D-printable cookie cutter with imprint 
 
 ## How it works
 
-1. Open an SVG or PNG, or drop it anywhere on the page.
-2. The biggest closed shape becomes the cutting edge. Everything else becomes an imprint: stroked lines turn into ridges and filled shapes into raised areas. You can change the job of any part.
-3. Pick a dough preset, adjust the size, then download the STL and print it.
+1. Pick a dough preset and the size of the cookie.
+2. Open an SVG or PNG, or drop it anywhere on the page. The biggest closed shape becomes the cutting edge. Everything else becomes an imprint: stroked lines turn into ridges and filled shapes into raised areas.
+3. Check the 3D model, then download the STL and print it.
+
+That is the simple view. The "Advanced" switch at the top of the page shows the rest: the job of every part, the imprint depth, the supports behind the ridges, the cutting edge and the lip.
 
 ## Development
 
