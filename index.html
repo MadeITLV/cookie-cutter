@@ -142,8 +142,8 @@ select.full{width:100%;padding:6px 8px;border:1px solid var(--line);border-radiu
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs .sp{flex:1}
 .stage{flex:1;min-height:320px;position:relative;background:var(--stage)}
-.stage canvas,.stage #three{position:absolute;inset:0;width:100%;height:100%}
-.stage #three canvas{position:static;display:block}
+.stage canvas,.stage #three,.stage #cookie3d{position:absolute;inset:0;width:100%;height:100%}
+.stage #three canvas,.stage #cookie3d canvas{position:static;display:block}
 .cap{position:absolute;left:14px;bottom:10px;font-size:12.5px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--stage) 75%,transparent);padding:2px 6px;border-radius:5px}
 .foot{display:flex;gap:18px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 .stat{font-size:12px;color:var(--muted)}
@@ -314,13 +314,15 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
   </div>
   <div class="work">
     <div class="tabs" role="tablist">
-      <button id="tab3d" role="tab" aria-selected="true" type="button">3D model</button>
+      <button id="tab3d" role="tab" aria-selected="true" type="button">3D cutter</button>
+      <button id="tabcookie" role="tab" aria-selected="false" type="button">3D cookie</button>
       <button id="tabplan" role="tab" aria-selected="false" type="button">Cookie plan</button>
       <span class="sp"></span>
       <button id="dl" class="primary" type="button">Download STL</button>
     </div>
     <div class="stage" id="stage">
       <div id="three"></div>
+      <div id="cookie3d" style="visibility:hidden"></div>
       <canvas id="plan" hidden></canvas>
       <div class="cap" id="cap">Print orientation, cutting edge up. Drag to turn, scroll to zoom.</div>
     </div>
@@ -347,7 +349,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       <ol>
         <li><b>Pick the dough and the size.</b> Choose the preset for regular or thin gingerbread, then set the longest side of the cookie in millimetres.</li>
         <li><b>Open your drawing.</b> Click “Open SVG or PNG…” or drop a file anywhere on the page. SVG, PNG, JPG and WebP files work. “Load example” shows what a finished design looks like. The biggest closed shape becomes the cutting edge and everything else becomes imprint.</li>
-        <li><b>Look it over.</b> The 3D model shows the cutter as it will print. The cookie plan shows the cut line, the imprint and the supports behind it.</li>
+        <li><b>Look it over.</b> “3D cutter” shows the cutter as it will print. “3D cookie” shows the cookie it makes. The cookie plan shows the cut line, the imprint and the supports behind it.</li>
         <li><b>Download the STL and print it.</b> Print with the lip on the bed and the cutting edge pointing up. No supports are needed.</li>
       </ol>
       <p>That is the whole simple view. Turn on “Advanced” at the top of the page when you want to change a part's job, the imprint, the supports, the cutting edge or the lip.</p>
@@ -385,8 +387,10 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);
       <p>No. The file is read and turned into a model inside your browser.</p>
       <h3>The wrong shape became the cutting edge. What now?</h3>
       <p>Turn on “Advanced” and change its job under “Parts found”. Each part can be the cutting edge, an imprint ridge, a raised imprint area, or ignored. The cutting edge has to be a closed shape.</p>
-      <h3>Why is the 3D model a mirror image of my drawing?</h3>
-      <p>A cutter presses into the dough face down, so the model is mirrored to make the cookie read like the drawing. You can turn this off under “Lip and extras” in the advanced view.</p>
+      <h3>What does the 3D cookie show?</h3>
+      <p>The cookie you get when the cutter cuts and presses cleanly: your outline, in dough as thick as you set it, with every ridge pressed in to its real depth. Turn it to see how deep the imprint goes. A real cookie also rises and spreads a little in the oven, so fine lines come out softer than shown.</p>
+      <h3>Why is the 3D cutter a mirror image of my drawing?</h3>
+      <p>A cutter presses into the dough face down, so the cutter is mirrored to make the cookie read like the drawing. The 3D cookie shows the result. You can turn this off under “Lip and extras” in the advanced view.</p>
       <h3>Are my settings remembered?</h3>
       <p>Yes. Your settings are saved in this browser, on your device only, and come back the next time you open the page. In the advanced view, every setting you changed is highlighted and listed under the preset with its old and new value. “Reset” puts one setting back and “Reset all” puts all of them back. The simple view tells you how many advanced settings are changed and can reset them too.</p>
       <h3>Can I keep more than one set of settings?</h3>
@@ -714,6 +718,8 @@ function build(items, o) {
   if (support.length) feats.push({p: support, h: supT});
   if (ridges.length) { feats.push({p: ridges, h: ridgeH}); if (o.foot && ridgeH - 6 > baseT + 1) feats.push({p: inter(offset(ridges, 0.6), outline), h: ridgeH - 6}); }
 
+  const stamps = feats.slice(); if (innerLip.length) stamps.push({p: innerLip, h: lipT}); // everything inside the outline that can press into the dough, for the cookie preview
+
   // cutting edge: the outside of the wall from the bed up, as [distance out from the cookie face, height]
   const W = o.wall, tipW = Math.min(o.tip, W), room = H - baseT - 1;
   let prof = [[W, H]];
@@ -774,7 +780,7 @@ function build(items, o) {
   if (!shell && prof.length > 1) warn.push('This outline has very narrow gaps, so the sharpened edge is built in fine steps instead of one smooth slope.');
   const ob = bounds(outline), fb = bounds(base);
   return {tris: new Float32Array(tris), warn, outline, ridges, base, support, supInfo, wallRing, lipLoop, prof, lipT, supT, footH: o.foot && ridges.length && ridgeH - 6 > baseT + 1 ? ridgeH - 6 : 0,
-    cookie: [ob.x1 - ob.x0, ob.y1 - ob.y0], foot: [fb.x1 - fb.x0, fb.y1 - fb.y0], fb, ridgeH, H, hasRidges: ridges.length > 0, autoSegs, loose, fx, size: o.size, supw: o.supw, back: o.back};
+    cookie: [ob.x1 - ob.x0, ob.y1 - ob.y0], foot: [fb.x1 - fb.x0, fb.y1 - fb.y0], fb, ridgeH, H, hasRidges: ridges.length > 0, autoSegs, loose, fx, size: o.size, supw: o.supw, back: o.back, stamps};
 }
 /* drop repeated and in-line points from a loop */
 function tidy(r) { let q = r, ch = true; while (ch && q.length > 2) { ch = false; const o = [];
@@ -1028,8 +1034,184 @@ function drawProfile(m, o) {
   for (const g of [band, top]) g.setAttribute('transform', 'translate(0 ' + dy + ')');
 }
 
+/* ---------------- the cookie this cutter makes ---------------- */
+/* The cookie is built as a height map in layers. For every height the plan is cut down to the part of the cookie that
+   reaches at least that high: the outline, moved in by the rounding of the edge, minus every imprint, grown by the slope
+   of its groove. Neighbouring layers are then joined by a band of triangles, so the edges and grooves come out rounded. */
+function cookieMesh(m, o) {
+  const t = Math.min(o.dough, m.H), rb = Math.min(0.5, t * 0.15), rt = Math.min(1.1, t * 0.3), SEP = 0.04;
+  const grow = (paths, d) => { if (!paths.length || !d) return paths; const co = new CL.ClipperOffset(2, 0.005 * S); co.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon); const out = new CL.Paths(); co.Execute(out, d * S); return out; };
+  const mir = ps => union(ps.map(p => p.map(q => ({X: -q.X, Y: q.Y})))); // the cutter is pressed in face down, so the cookie is its mirror image
+  // cutting one shape out of another, keeping every corner even on a straight run, so that two bands that meet share exactly the same corners
+  const cut = (a, b, tree) => { const c = new CL.Clipper(); c.StrictlySimple = true; c.PreserveCollinear = true; c.AddPaths(a, CL.PolyType.ptSubject, true); if (b && b.length) c.AddPaths(b, CL.PolyType.ptClip, true);
+    const out = tree ? new CL.PolyTree() : new CL.Paths(); c.Execute(CL.ClipType.ctDifference, out, NZ, NZ); return tree ? CL.JS.PolyTreeToExPolygons(out) : out; };
+  const arc = (n, f) => { const a = []; for (let i = 1; i <= n; i++) a.push(f(i / n * Math.PI / 2)); return a; };
+  const outline = mir(m.outline);
+  // each part of the cutter that reaches the dough leaves a groove as deep as it presses in
+  const st = [];
+  for (const s of m.stamps) { const d = Math.min(t - (m.H - s.h), t - rb - 0.1); if (d < 0.15 || !s.p.length) continue;
+    const p = inter(mir(s.p), outline); if (!p.length) continue;
+    const near = st.find(q => Math.abs(q.d - d) < 0.08); if (near) near.p = unite(near.p, p); else st.push({p, d}); }
+  // cross-sections as [distance, height]: the edge of the cookie going inwards, and a groove going outwards from the imprint
+  const edge = [[0, rb], [0.12, t - rt], ...arc(4, a => [0.12 + rt * (1 - Math.cos(a)), t - rt + rt * Math.sin(a)])];
+  for (const s of st) { const zf = t - s.d, rf = Math.min(0.2, s.d * 0.25), rs = Math.min(0.45, s.d * 0.35), w = 0.12; s.zf = zf; s.g0 = -1e9;
+    s.prof = [[-rf, zf], [-rf * 0.29, zf + rf * 0.29], [0, zf + rf], [w, t - rs], ...arc(3, a => [w + rs * (1 - Math.cos(a)), t - rs + rs * Math.sin(a)])]; }
+  const at = (prof, z) => { if (z <= prof[0][1]) return prof[0][0]; for (let i = 1; i < prof.length; i++) if (z <= prof[i][1]) { const a = prof[i - 1], b = prof[i]; return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return prof[prof.length - 1][0]; };
+  // how steep a cross-section is at one height, as [sine, cosine]. It is level where it meets the top or the floor of a groove,
+  // and in between it turns evenly from one corner of the cross-section to the next, so the shading shows no facets.
+  const steep = (prof, z, first) => { const n = prof.length, seg = i => Math.atan2(prof[i + 1][1] - prof[i][1], prof[i + 1][0] - prof[i][0]), ang = i => i <= 0 ? first : i >= n - 1 ? 0 : (seg(i - 1) + seg(i)) / 2; let a = 0;
+    if (z <= prof[0][1]) a = first; else for (let i = 1; i < n; i++) if (z <= prof[i][1]) { a = ang(i - 1) + (ang(i) - ang(i - 1)) * (z - prof[i - 1][1]) / (prof[i][1] - prof[i - 1][1]); break; }
+    return [Math.sin(a), Math.cos(a)]; };
+  // the heights to slice at: every corner of every cross-section. The floors of the grooves and the top are always kept.
+  const cand = edge.map((p, i) => [p[1], i === 0 || i === edge.length - 1 ? 1 : 0]); for (const s of st) s.prof.forEach((p, i) => cand.push([p[1], i === 0 ? 1 : 0]));
+  cand.sort((a, b) => a[0] - b[0] || b[1] - a[1]); const Z = [], keep = [];
+  for (const [z, pri] of cand) { const n = Z.length; if (n && z - Z[n - 1] < 0.02) { if (pri && !keep[n - 1]) { Z[n - 1] = z; keep[n - 1] = 1; } continue; } Z.push(z); keep.push(pri); }
+  for (const s of st) s.zf = Z.reduce((b, z) => Math.abs(z - s.zf) < Math.abs(b - s.zf) ? z : b, Z[0]);
+  const key = (X, Y) => (X + 1048576) * 2097152 + (Y + 1048576), setOf = paths => { const q = new Set(); for (const p of paths) for (const v of p) q.add(key(v.X, v.Y)); return q; };
+  // which way the surface faces at every corner of a layer: square to the line of the layer, and as steep as the cross-section is there.
+  // Where the line turns sharply the corner gets two directions, one for each side, so a sharp corner of the cookie stays sharp.
+  const nrm = new Map(), face = (paths, zi, tilt) => { for (const r of paths) for (let i = 0, n = r.length; i < n; i++) { const a = r[(i + n - 1) % n], v = r[i], b = r[(i + 1) % n], q = key(v.X, v.Y), [sn, cs] = tilt(q);
+    let ax = v.X - a.X, ay = v.Y - a.Y, bx = b.X - v.X, by = b.Y - v.Y; const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
+    if (ax * bx + ay * by < 0.9) nrm.set(q * 64 + zi, [ay * sn, -ax * sn, cs, by * sn, -bx * sn, cs]);
+    else { const l = Math.hypot(ax + bx, ay + by) || 1; nrm.set(q * 64 + zi, [(ay + by) / l * sn, -(ax + bx) / l * sn, cs]); } } };
+  const nz = Z.length, ge = [], gt = []; let e0 = -1;
+  for (let k = 0; k < nz; k++) { const z = Z[k], e = Math.max(at(edge, z), e0 + SEP); e0 = e;
+    const E = k ? grow(outline, -e) : outline, sets = [[setOf(E), steep(edge, z, Math.PI / 2)]]; let lt = [], le = [], same = true;
+    for (const s of st) { if (z < s.zf - 1e-6) continue; const floor = z < s.zf + 1e-6, g = floor ? s.prof[0][0] : Math.max(at(s.prof, z), s.g0 + SEP); s.g0 = g;
+      const r = grow(s.p, g); le = le.concat(r); sets.push([setOf(r), floor ? [0, 1] : steep(s.prof, z, 0)]); if (floor) same = false; else lt = lt.concat(r); }
+    ge[k] = lt.length ? cut(E, union(lt)) : E;
+    gt[k] = k === nz - 1 ? [] : same ? ge[k] : cut(E, union(le));
+    const tilt = q => { for (const [set, sc] of sets) if (set.has(q)) return sc; return [0.5, 0.866]; };
+    face(ge[k], k, tilt); if (gt[k] !== ge[k]) face(gt[k], k, tilt); }
+  // triangles. Corners that sit in the same place are shared, so the shading runs smoothly from band to band.
+  const pos = [], nor = [], idx = [], seen = new Map(), zs = Z.slice();
+  const vid = (X, Y, zi, flat, gx, gy) => { const q = key(X, Y) * 64 + zi; let n = flat ? [0, 0, flat] : nrm.get(q) || [0, 0, 1], v = flat + 1;
+    if (n.length > 3 && n[3] * gx + n[4] * gy > n[0] * gx + n[1] * gy) { n = n.slice(3); v = 3; } // at a sharp corner, the side this triangle lies on
+    let i = seen.get(q * 4 + v); if (i === undefined) { i = pos.length / 3; pos.push(X / S, Y / S, zs[zi]); nor.push(n[0], n[1], n[2]); seen.set(q * 4 + v, i); } return i; };
+  const emit = (a, b, up, ziUp, ziLo, flip, flat) => { if (!a.length) return;
+    for (const e of cut(a, b, true)) { if (Math.abs(area2(e.outer)) < 400) continue;
+      const pts = [], hi = [], lev = []; const put = r => { for (const p of r) { pts.push(p.X, p.Y); lev.push(up && up.has(key(p.X, p.Y)) ? ziUp : ziLo); } };
+      put(e.outer); for (const h of e.holes) { hi.push(pts.length / 2); put(h); }
+      const tr = earcut(pts, hi);
+      for (let i = 0; i < tr.length; i += 3) { const a = tr[i]; let b = tr[i + 1], c = tr[i + 2];
+        const ux = pts[b * 2] - pts[a * 2], uy = pts[b * 2 + 1] - pts[a * 2 + 1], vx = pts[c * 2] - pts[a * 2], vy = pts[c * 2 + 1] - pts[a * 2 + 1], ar = ux * vy - uy * vx;
+        if (ar === 0) continue; let uz = zs[lev[b]] - zs[lev[a]], vz = zs[lev[c]] - zs[lev[a]], sg = 1; if ((ar < 0) !== !!flip) { const w = b; b = c; c = w; sg = -1; }
+        const gx = sg * (uy * vz - uz * vy), gy = sg * (uz * vx - ux * vz);
+        for (const j of [a, b, c]) idx.push(vid(pts[j * 2], pts[j * 2 + 1], lev[j], flat || 0, gx, gy)); } } };
+  for (let k = 0; k < nz; k++) {
+    if (gt[k] !== ge[k]) emit(ge[k], gt[k], null, k, k, false, 1);     // a level patch: the top, or the floor of a groove
+    if (k + 1 < nz && gt[k].length) emit(gt[k], ge[k + 1], setOf(ge[k + 1]), k + 1, k); }      // the slope up to the next layer
+  // the underside: a small rounding where the cookie meets the paper, and the flat bottom
+  let U = outline, zi = 0;
+  for (const [a, inset, z] of arc(3, a => [a, rb * (1 - Math.cos(a)), rb * (1 - Math.sin(a))])) { const V = grow(outline, -inset); zs.push(Math.max(0, z)); const zj = zs.length - 1;
+    face(V, zj, () => [Math.cos(a), -Math.sin(a)]); emit(U, V, setOf(V), zj, zi, true); U = V; zi = zj; }
+  emit(U, null, null, zi, zi, true, -1);
+  return {pos: new Float32Array(pos), nor: new Float32Array(nor), idx: new Uint32Array(idx), box: bounds(outline), outline, stamps: st, t};
+}
+/* A picture of the plan for the shading: red is how far inside the cookie a spot is (the edge bakes darker),
+   green is how deep in a groove it lies (grooves catch less light). */
+function cookieMask(ck) {
+  const pad = 8, b = ck.box, w = b.x1 - b.x0 + 2 * pad, h = b.y1 - b.y0 + 2 * pad, k = Math.min(1024 / w, 1024 / h, 8), W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {willReadFrequently: true});
+  const layer = (draw, radius) => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(k, 0, 0, k, (pad - b.x0) * k, (pad - b.y0) * k); draw();
+    const px = g.getImageData(0, 0, W, H).data, n = W * H; let a = new Float32Array(n), c = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = px[i * 4];
+    const r = Math.max(1, Math.round(radius * k));
+    for (let pass = 0; pass < 3; pass++) { // three box blurs make a soft, round blur
+      for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = -r; x <= r; x++) s += a[o + Math.min(W - 1, Math.max(0, x))];
+        for (let x = 0; x < W; x++) { c[o + x] = s / (2 * r + 1); s += a[o + Math.min(W - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+      for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y <= r; y++) s += c[Math.min(H - 1, Math.max(0, y)) * W + x];
+        for (let y = 0; y < H; y++) { a[y * W + x] = s / (2 * r + 1); s += c[Math.min(H - 1, y + r + 1) * W + x] - c[Math.max(0, y - r) * W + x]; } } }
+    return a; };
+  const fillP = (paths, col) => { g.beginPath(); for (const p of paths) { p.forEach((q, i) => i ? g.lineTo(q.X / S, q.Y / S) : g.moveTo(q.X / S, q.Y / S)); g.closePath(); } g.fillStyle = col; g.fill('evenodd'); };
+  const inside = layer(() => fillP(ck.outline, '#fff'), 1.3);
+  // a back plate that flattens the whole cookie is not a groove: depth counts from there
+  let flat = 0; const whole = areaOf(ck.outline); for (const s of ck.stamps) if (areaOf(s.p) > 0.6 * whole) flat = Math.max(flat, s.d);
+  const deep = layer(() => { for (const s of ck.stamps.slice().sort((p, q) => p.d - q.d)) { if (s.d < flat + 0.1) continue; const v = Math.round(255 * Math.min(1, 0.35 + (s.d - flat) / 3.5)); fillP(s.p, 'rgb(' + v + ',' + v + ',' + v + ')'); } }, 0.16);
+  const data = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { data[i * 4] = inside[i]; data[i * 4 + 1] = deep[i]; data[i * 4 + 3] = 255; }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  return {tex, box: [b.x0 - pad, b.y0 - pad, 1 / w, 1 / h]};
+}
+/* gingerbread, painted by the graphics card: blotchy brown that is darker at the edge and in the grooves, spice specks, and a grainy, slightly pitted surface */
+const COOKIE_GLSL = `
+uniform sampler2D uMask; uniform vec4 uBox;
+varying vec3 vPos;
+float ckHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float ckNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(ckHash(i), ckHash(i + vec3(1, 0, 0)), f.x), mix(ckHash(i + vec3(0, 1, 0)), ckHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(ckHash(i + vec3(0, 0, 1)), ckHash(i + vec3(1, 0, 1)), f.x), mix(ckHash(i + vec3(0, 1, 1)), ckHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+float ckFbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * ckNoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+// round pores scattered through the dough: 1 in the middle of a pore, 0 outside
+float ckPore(vec3 p) { vec3 i = floor(p), f = fract(p), c = 0.3 + 0.4 * vec3(ckHash(i + 1.7), ckHash(i + 5.3), ckHash(i + 9.1));
+  float r = 0.10 + 0.20 * ckHash(i + 3.3); return (1.0 - smoothstep(r * 0.45, r, length(f - c))) * step(0.35, ckHash(i + 7.7)); }
+float ckHeight(vec3 p, float fine) {
+  return 0.07 * ckFbm(p * 0.6) + fine * (0.045 * ckNoise(p * 4.5) + 0.03 * ckNoise(p * 9.0)) - 0.09 * ckPore(p * 1.5 + 40.0) - 0.14 * ckPore(p * 0.55 + 90.0); }
+vec3 ckColor(vec3 p) {
+  vec4 mk = texture2D(uMask, (p.xy - uBox.xy) * uBox.zw);
+  float n = clamp(0.5 + (ckFbm(p * 0.11 + 3.0) - 0.47) * 1.6 + (ckFbm(p * 0.8 + 11.0) - 0.47) * 0.7, 0.0, 1.0);
+  vec3 c = mix(vec3(0.150, 0.052, 0.016), vec3(0.285, 0.110, 0.033), n);
+  c *= 1.0 - 0.5 * ckPore(p * 1.9 + 70.0);
+  c = mix(c, vec3(0.42, 0.24, 0.10), 0.45 * ckPore(p * 2.6 + 130.0) * step(0.7, ckHash(floor(p * 2.6 + 130.0) + 2.9)));
+  c *= 1.0 - 0.25 * max(ckPore(p * 1.5 + 40.0), ckPore(p * 0.55 + 90.0));
+  c *= mix(0.60, 1.0, smoothstep(0.62, 0.98, mk.r));
+  c *= 1.0 - 0.55 * mk.g;
+  return c; }
+vec3 ckBump(vec3 n) { // tilt the surface by the slope of the grain, measured in the dough itself so that it does not depend on the triangles
+  float px = max(length(dFdx(vPos)), length(dFdy(vPos))), fine = 1.0 - smoothstep(0.05, 0.22, px), e = clamp(px * 0.75, 0.03, 0.5), h0 = ckHeight(vPos, fine);
+  vec3 g = mat3(viewMatrix) * ((vec3(ckHeight(vPos + vec3(e, 0, 0), fine), ckHeight(vPos + vec3(0, e, 0), fine), ckHeight(vPos + vec3(0, 0, e), fine)) - h0) / e);
+  return normalize(n - (g - dot(g, n) * n)); }
+`;
+let C = null;
+function initCookie() {
+  if (C || !window.THREE) return;
+  const el = $('cookie3d'), renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 5000); cam.up.set(0, 0, 1);
+  const sky = new THREE.HemisphereLight(0xfff6ea, 0x9a8468, 0.62); sky.position.set(0, 0, 1); scene.add(sky);
+  const sun = new THREE.DirectionalLight(0xfff0dc, 1.55); sun.castShadow = true; const sm = renderer.capabilities.maxTextureSize >= 4096 && matchMedia('(pointer: fine) and (min-width: 900px)').matches ? 4096 : 2048; sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.22; scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.28); fill.position.set(140, -160, 120); scene.add(fill);
+  const uni = {uMask: {value: null}, uBox: {value: new THREE.Vector4(0, 0, 1, 1)}};
+  // both sides are drawn, so that a hairline gap between two bands shows dough behind it and not the paper
+  const mat = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.86, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); mat.extensions = {derivatives: true};
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COOKIE_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = ckColor(vPos);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = ckBump(normal);'); };
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  const paper = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: 0xd2c5a8, roughness: 0.95, metalness: 0})); paper.receiveShadow = true; paper.position.z = -0.02; scene.add(paper);
+  const controls = new THREE.OrbitControls(cam, renderer.domElement); controls.enableDamping = false; controls.maxPolarAngle = Math.PI * 0.47;
+  const draw = () => renderer.render(scene, cam); controls.addEventListener('change', draw);
+  const size = () => { const w = el.clientWidth || 2, h = el.clientHeight || 2; renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); };
+  new ResizeObserver(size).observe(el);
+  C = {renderer, mesh, paper, sun, uni, cam, controls, size, framed: 0, model: null};
+}
+function showCookie() {
+  initCookie(); if (!C) return;
+  const m = state.model;
+  if (m !== C.model) { C.model = m; C.mesh.visible = C.paper.visible = !!m;
+    if (m) { const ck = cookieMesh(m, state.opts), mk = cookieMask(ck), b = ck.box;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(ck.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(ck.nor, 3)); g.setIndex(new THREE.BufferAttribute(ck.idx, 1));
+      C.mesh.geometry.dispose(); C.mesh.geometry = g;
+      if (C.uni.uMask.value) C.uni.uMask.value.dispose(); C.uni.uMask.value = mk.tex; C.uni.uBox.value.set(...mk.box);
+      // a sheet of baking paper under the cookie
+      const mg = 16, r = 5, x0 = b.x0 - mg, y0 = b.y0 - mg, x1 = b.x1 + mg, y1 = b.y1 + mg, sh = new THREE.Shape();
+      sh.moveTo(x0 + r, y0); sh.lineTo(x1 - r, y0); sh.quadraticCurveTo(x1, y0, x1, y0 + r); sh.lineTo(x1, y1 - r); sh.quadraticCurveTo(x1, y1, x1 - r, y1); sh.lineTo(x0 + r, y1); sh.quadraticCurveTo(x0, y1, x0, y1 - r); sh.lineTo(x0, y0 + r); sh.quadraticCurveTo(x0, y0, x0 + r, y0);
+      C.paper.geometry.dispose(); C.paper.geometry = new THREE.ShapeGeometry(sh, 6);
+      // the light comes from the back left, and its shadow covers the cookie and no more
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 + ck.t + 2, sc = C.sun.shadow.camera;
+      C.sun.target.position.set(cx, cy, 0); C.sun.position.set(cx - 0.52 * 3 * R, cy + 0.42 * 3 * R, 0.74 * 3 * R); C.sun.target.updateMatrixWorld();
+      sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = R; sc.far = 5 * R; sc.updateProjectionMatrix(); C.renderer.shadowMap.needsUpdate = true;
+      if (Math.abs(C.framed - R) > R * 0.25) { C.framed = R; C.size(); // look down at it from the front, from just far enough away that the whole sheet fits
+        const cam = C.cam, pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], v = new THREE.Vector3(); let lo = R, hi = R * 30;
+        for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; cam.position.set(cx, cy - d * 0.5, d * 0.866); cam.lookAt(cx, cy, 0); cam.updateMatrixWorld();
+          if (pts.every(q => { v.set(q[0], q[1], 0).project(cam); return Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.9; })) hi = d; else lo = d; }
+        cam.position.set(cx, cy - hi * 0.5, hi * 0.866); C.controls.target.set(cx, cy, 0); C.controls.minDistance = R * 0.3; C.controls.maxDistance = R * 9; C.controls.update(); } } }
+  C.size();
+}
+
 /* ---------------- app ---------------- */
-let state = {items: [], name: 'flex-imprint', model: null, custom: [], drawing: false, plan: false}, timer = 0;
+let state = {items: [], name: 'flex-imprint', model: null, opts: null, custom: [], drawing: false, tab: '3d'}, timer = 0;
 const num = (id, def, lo, hi) => { const v = parseFloat($(id).value); return Math.min(hi, Math.max(lo, isFinite(v) ? v : def)); };
 const opts = () => ({size: num('size', 150, 5, 500), height: num('height', 25, 5, 60), dough: num('dough', 6, 0.5, 30), depth: num('depth', 3.5, 0.5, 30), ridge: num('ridge', 1, 0.2, 10), foot: $('foot').checked,
   back: $('back').value, supw: num('supw', 2, 0.8, 8), span: num('span', 18, 6, 200), pitch: num('pitch', 12, 4, 100), hole: num('hole', 5, 2, 30), supt: num('supt', 2.4, 0.6, 10), diag: $('diag').checked,
@@ -1065,8 +1247,8 @@ function syncUI() { const b = $('back').value, e = $('edge').value, lp = $('lipe
 function say(lines, err) { const el = $('msgs'); el.textContent = ''; for (const l of lines) { const p = document.createElement('p'); p.textContent = l; el.appendChild(p); } el.style.color = err ? 'var(--imprint)' : ''; }
 function rebuild() {
   const o = opts(); let m; try { m = build(state.items, o); } catch (e) { m = {error: 'Could not build this shape: ' + e.message}; }
-  if (m.error) { state.model = null; $('dl').disabled = true; say([m.error], true); drawProfile(null); return; }
-  state.model = m; $('dl').disabled = false;
+  if (m.error) { state.model = null; $('dl').disabled = true; say([m.error], true); drawProfile(null); if (state.tab === 'cookie') showCookie(); return; }
+  state.model = m; state.opts = o; $('dl').disabled = false;
   const f = v => v.toFixed(1);
   $('s_cookie').textContent = f(m.cookie[0]) + ' × ' + f(m.cookie[1]) + ' mm';
   $('s_foot').textContent = f(m.foot[0]) + ' × ' + f(m.foot[1]) + ' mm';
@@ -1075,7 +1257,7 @@ function rebuild() {
   const n = m.tris.length / 9; $('s_stl').textContent = n.toLocaleString() + ' triangles · ' + ((84 + n * 50) / 1048576).toFixed(1) + ' MB';
   say((state.notes || []).concat(m.warn));
   const press = o.dough - (m.H - m.ridgeH); $('depthnote').textContent = !m.hasRidges ? 'Bigger number, shallower print in the dough' : press > 0.05 ? 'Presses ' + (+press.toFixed(1)) + ' mm into ' + o.dough + ' mm dough' : 'Too far: the ridges will not touch ' + o.dough + ' mm dough';
-  show3d(m); drawPlan(m); drawProfile(m, o);
+  show3d(m); drawPlan(m); drawProfile(m, o); if (state.tab === 'cookie') showCookie();
 }
 const later = () => { clearTimeout(timer); timer = setTimeout(rebuild, 120); };
 function listParts() {
@@ -1202,19 +1384,21 @@ $('delbtn').onclick = () => { const name = $('savename').value.trim(), i = saved
   if (base === 'saved:' + name) base = 'regular'; // the numbers stay as they are, they are just no longer tied to that name
   listSaved(); settingsChanged(true); };
 loadSettings(); syncUI(); showChanges();
-function tab(plan) {
-  $('tabplan').setAttribute('aria-selected', plan); $('tab3d').setAttribute('aria-selected', !plan);
-  state.plan = plan; $('plan').hidden = !plan; $('three').style.visibility = plan ? 'hidden' : 'visible';
-  $('cap').textContent = plan ? state.drawing ? 'Drag to draw a strut. Click one of your own struts to remove it.' : 'The cookie as it will look. Blue is the cut, pink is pressed in, grey is the support behind it.' : 'Print orientation, cutting edge up. Drag to turn, scroll to zoom.';
-  if (plan) drawPlan(state.model); else if (T) T.size();
+function tab(name) { // '3d' is the cutter, 'cookie' is the cookie it makes, 'plan' is the flat plan
+  const plan = name === 'plan', cookie = name === 'cookie'; state.tab = name;
+  $('tabplan').setAttribute('aria-selected', plan); $('tabcookie').setAttribute('aria-selected', cookie); $('tab3d').setAttribute('aria-selected', !plan && !cookie);
+  $('plan').hidden = !plan; $('three').style.visibility = plan || cookie ? 'hidden' : 'visible'; $('cookie3d').style.visibility = cookie ? 'visible' : 'hidden';
+  $('cap').textContent = plan ? state.drawing ? 'Drag to draw a strut. Click one of your own struts to remove it.' : 'The cookie as it will look. Blue is the cut, pink is pressed in, grey is the support behind it.'
+    : cookie ? 'The cookie this cutter makes when it cuts and presses cleanly. Drag to turn, scroll to zoom.' : 'Print orientation, cutting edge up. Drag to turn, scroll to zoom.';
+  if (plan) drawPlan(state.model); else if (cookie) showCookie(); else if (T) T.size();
 }
-$('tabplan').onclick = () => tab(true); $('tab3d').onclick = () => tab(false);
+$('tabplan').onclick = () => tab('plan'); $('tab3d').onclick = () => tab('3d'); $('tabcookie').onclick = () => tab('cookie');
 
 /* your own struts: drawn on the plan, stored as fractions of the cookie size */
 function ownUI() { const n = state.custom.length; $('owncount').textContent = n ? n + ' drawn' : 'none yet'; $('undobtn').disabled = $('clearbtn').disabled = !n; }
 function ownChanged() { ownUI(); rebuild(); }
 $('drawbtn').onclick = () => { state.drawing = !state.drawing; $('drawbtn').setAttribute('aria-pressed', state.drawing); $('drawbtn').textContent = state.drawing ? 'Done drawing' : 'Draw on the plan';
-  $('plan').classList.toggle('draw', state.drawing); tab(state.drawing ? true : state.plan); if (state.drawing) $('stage').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+  $('plan').classList.toggle('draw', state.drawing); tab(state.drawing ? 'plan' : state.tab); if (state.drawing) $('stage').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
 $('undobtn').onclick = () => { state.custom.pop(); ownChanged(); };
 $('clearbtn').onclick = () => { state.custom = []; ownChanged(); };
 $('adoptbtn').onclick = () => { const m = state.model; if (!m || !m.autoSegs.length) return;
